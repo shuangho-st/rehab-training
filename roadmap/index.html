@@ -90,7 +90,7 @@ tr:last-child td{border-bottom:0}
  <div class="tablewrap"><table id="matrix"></table></div>
 
  <h2>線上課程總覽</h2>
- <p class="small muted">實習生用手機或電腦登入自學，作答與練習紀錄自動回傳督導的試算表。全部 15 門課程皆已上線，點課程名稱即可開始。</p>
+ <p class="small muted">實習生用手機或電腦登入自學，作答與練習紀錄自動回傳督導的試算表。共 7 門核心課程，皆已上線，點課程名稱即可開始。</p>
  <div class="tablewrap"><table id="courses"></table></div>
 
  <h2>週次表</h2>
@@ -116,13 +116,13 @@ const ST=[
  {n:3,name:'成人進階專科',w:[9,14],lv:3,c:'--s3',cs:'--s3s',sup:'核心個案間接督導｜新主題直接督導',
   goal:['判讀儀器吞嚥檢查，把結果變成可執行的建議','處理頭頸癌病人治療前、中、後的吞嚥與溝通','完成氣切病人的說話瓣膜試戴與吞嚥評估','評估與介入認知溝通障礙、嗓音障礙，選用輔助溝通'],
   live:['VFSS／FEES：見習 → 協助判讀 → 督導下撰寫報告','頭頸癌病人：放療前諮詢、術後吞嚥、喉切除溝通（見習與協同）','氣切與說話瓣膜：見習 → 督導下試戴','認知溝通、嗓音、輔助溝通個案（督導下執行）'],
-  online:[['儀器吞嚥檢查判讀（VFSS／FEES）','on','../instrumental/',9],['頭頸癌的吞嚥與溝通','on','../head-neck/',10],['氣切與說話瓣膜','on','../tracheostomy/',11],['成人認知溝通障礙','on','../cognitive-communication/',12],['嗓音障礙','on','../voice/',13],['輔助溝通系統（AAC）','on','../aac/',14]],
+  online:[['儀器吞嚥檢查判讀（VFSS／FEES）','on','../instrumental/',9]],
   assess:['DOPS：說話瓣膜試戴 1 次','CbD：儀器檢查判讀 2 次','mini-CEX：認知溝通或嗓音評估 1 次','第 14 週里程碑會議'],
   load:'成人個案 6–8 位（核心個案間接督導）'},
  {n:4,name:'整合與團隊',w:[15,18],lv:4,c:'--s4',cs:'--s4s',sup:'間接督導（關鍵處置直接督導）',
   goal:['照顧衰弱與失智長者的吞嚥，兼顧安全、營養與生活品質','參與跨團隊會議、家庭會議與共享決策','以實證方法檢視自己的治療並完成個案報告'],
   live:['護理之家見習：用餐觀察、照服員訓練','跨團隊會議、家庭會議與共享決策見習','個案報告準備與督導回饋'],
-  online:[['高齡與護理之家吞嚥照護','on','../elderly-care/',15],['跨團隊合作與共享決策','on','../interprofessional/',16],['實證臨床與個案報告','on','../evidence/',17]],
+  online:[],
   assess:['CbD：複雜個案討論 2 次','360 度回饋（護理師、家屬、團隊）','第 18 週里程碑會議：確認可進入獨立階段'],
   load:'成人個案 8–10 位'},
  {n:5,name:'獨立執業準備',w:[19,20],lv:5,c:'--s5',cs:'--s5s',sup:'獨立執行，督導隨時可諮詢',
@@ -144,14 +144,14 @@ document.getElementById('stages').innerHTML=ST.map(s=>`<section class="stage" st
  <div class="bd">
   <div><h3>學習目標</h3><ul>${s.goal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <div><h3>實體課程與臨床實作</h3><ul>${s.live.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
-  <div><h3>線上課程</h3>${s.online.map(o=>`<div class="course"><span class="st ${stl[o[1]][0]}">${stl[o[1]][1]}</span><span>${o[2]?`<a href="${o[2]}">${esc(o[0])}</a>`:esc(o[0])}<span class="small muted">｜第 ${o[3]} 週起</span></span></div>`).join('')}</div>
+  <div><h3>線上課程</h3>${s.online.length?'':'<p class="small muted">本階段沒有線上課程，以臨床實作為主。</p>'}${s.online.map(o=>`<div class="course"><span class="st ${stl[o[1]][0]}">${stl[o[1]][1]}</span><span>${o[2]?`<a href="${o[2]}">${esc(o[0])}</a>`:esc(o[0])}<span class="small muted">｜第 ${o[3]} 週起</span></span></div>`).join('')}</div>
   <div><h3>評核與里程碑</h3><ul>${s.assess.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <p class="full small"><b>個案量：</b>${esc(s.load)}</p>
  </div></section>`).join('');
 document.getElementById('matrix').innerHTML=`<tr><th>核心能力</th>${ST.map(s=>`<th style="color:var(${s.c})">階段 ${s.n}<br><span style="font-weight:500">第 ${s.w[0]}–${s.w[1]} 週</span></th>`).join('')}</tr>`+COMP.map(c=>`<tr><td>${esc(c[0])}</td>${c[1].map(v=>`<td class="c lv${v}">${v}</td>`).join('')}</tr>`).join('');
 const all=ST.flatMap(s=>s.online.map(o=>({s,o}))).sort((a,b)=>a.o[3]-b.o[3]);
 document.getElementById('courses').innerHTML=`<tr><th>週</th><th>線上課程</th><th>階段</th><th>狀態</th></tr>`+all.map(({s,o})=>`<tr><td class="c">${o[3]}</td><td>${o[2]?`<a href="${o[2]}">${esc(o[0])}</a>`:esc(o[0])}</td><td style="color:var(${s.c});font-weight:700;white-space:nowrap">階段 ${s.n}</td><td><span class="st ${stl[o[1]][0]}">${stl[o[1]][1]}</span></td></tr>`).join('');
-const WK={1:'單位導覽、感控實作、病歷系統；線上：臨床基礎與專業規範（病人安全、病歷）',2:'跟診觀察並寫觀察日誌；線上：臨床基礎（專業素養、學習方法）＋模擬情境；期初面談',3:'病房 BS 跟診；線上：吞嚥評估（基礎、BS 實務）、失語症（神經解剖）',4:'協同床邊吞嚥評估；線上：吞嚥評估（臨床評估、判讀）＋模擬個案、失語症（症狀學）',5:'督導下床邊吞嚥評估；線上：失語症（分類、非正式評估、評估設計練習）、吞嚥治療（原則、病歷閱讀）',6:'失語症評估與治療；線上：失語症治療、治療計畫、提示步驟、策略選用；吞嚥治療（運動、輔助方法）',7:'吞嚥治療；線上：吞嚥治療（族群與實務）＋模擬個案、運動言語（分類、評估）',8:'運動言語評估；線上：運動言語（治療、實務）＋模擬個案；期中里程碑會議',9:'VFSS／FEES 見習與協助判讀；線上：儀器吞嚥檢查判讀',10:'頭頸癌病人（放療前、術後、喉切除）；線上：頭頸癌的吞嚥與溝通',11:'氣切與說話瓣膜；線上：氣切與說話瓣膜',12:'認知溝通個案；線上：成人認知溝通障礙',13:'嗓音個案；線上：嗓音障礙',14:'輔助溝通個案；線上：輔助溝通系統；里程碑會議',15:'護理之家見習；線上：高齡與護理之家吞嚥照護',16:'跨團隊會議、家庭會議；線上：跨團隊合作與共享決策',17:'線上：實證臨床與個案報告；選定個案報告主題',18:'個案報告準備；里程碑會議',19:'獨立負責個案與會診；線上：綜合複習與總結評量',20:'個案報告發表、總結評核、結訓面談'};
+const WK={1:'單位導覽、感控實作、病歷系統；線上：臨床基礎與專業規範（病人安全、病歷）',2:'跟診觀察並寫觀察日誌；線上：臨床基礎（專業素養、學習方法）＋模擬情境；期初面談',3:'病房 BS 跟診；線上：吞嚥評估（基礎、BS 實務）、失語症（神經解剖）',4:'協同床邊吞嚥評估；線上：吞嚥評估（臨床評估、判讀）＋模擬個案、失語症（症狀學）',5:'督導下床邊吞嚥評估；線上：失語症（分類、非正式評估、評估設計練習）、吞嚥治療（原則、病歷閱讀）',6:'失語症評估與治療；線上：失語症治療、治療計畫、提示步驟、策略選用；吞嚥治療（運動、輔助方法）',7:'吞嚥治療；線上：吞嚥治療（族群與實務）＋模擬個案、運動言語（分類、評估）',8:'運動言語評估；線上：運動言語（治療、實務）＋模擬個案；期中里程碑會議',9:'VFSS／FEES 見習與協助判讀；線上：儀器吞嚥檢查判讀',10:'頭頸癌病人（放療前、術後、喉切除）',11:'氣切與說話瓣膜',12:'認知溝通個案',13:'嗓音個案',14:'輔助溝通個案；里程碑會議',15:'護理之家見習',16:'跨團隊會議、家庭會議',17:'選定個案報告主題',18:'個案報告準備；里程碑會議',19:'獨立負責個案與會診；線上：綜合複習與總結評量',20:'個案報告發表、總結評核、結訓面談'};
 document.getElementById('weeks').innerHTML=`<tr><th>週</th><th>階段</th><th>重點</th></tr>`+Object.keys(WK).map(w=>{const s=stOf(+w);return`<tr><td class="c">${w}${MS.includes(+w)?' ●':''}</td><td style="color:var(${s.c});font-weight:700;white-space:nowrap">${s.n}｜${esc(s.name)}</td><td>${esc(WK[w])}</td></tr>`}).join('');
 }
 </script>
