@@ -3,7 +3,7 @@
 用法：python3 tools/gen_course.py <課程資料夾>…；課程設定寫在 COURSES。"""
 import re, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MULTI_API = ''  # 共用 Apps Script 的 /exec 網址（部署後填入）
+MULTI_API = 'https://script.google.com/macros/s/AKfycbyLVja3vh0673eF4Nxl4vinYeyAKNK50zs2qc67WhD__fjklxR0_2QmRpi7-9XBty5u0w/exec'  # 共用 Apps Script 的 /exec 網址（部署後填入）
 
 COURSES = {
  'foundations': dict(title='臨床基礎與專業規範', sub='實習第 1–2 週', ver='foundations-1', prefix='fnd', logbook=True,
