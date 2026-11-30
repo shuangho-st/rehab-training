@@ -81,7 +81,7 @@ function updateSummary_(course) {
     if (r.ts && (!p.last || r.ts > p.last)) p.last = r.ts;
     if (r.role) p.role = r.role;
     if (r.type === '單元完成') { lessonCols[r.lesson] = r.title; p.lessons[r.lesson] = (p.lessons[r.lesson] || 0) + (Number(r.sec) || 0); }
-    if (r.type === '測驗作答') { lessonCols[r.lesson] = lessonCols[r.lesson] || r.title; if (r.first === true) p.quiz[r.lesson] = r.correct === true; }
+    if (r.type === '測驗作答') { lessonCols[r.lesson] = lessonCols[r.lesson] || r.title; if (r.first === true) (p.quiz[r.lesson] || (p.quiz[r.lesson] = {}))[Number(r.q) || 1] = r.correct === true; }
     if (r.type === '模擬個案') {
       simCols[r.lesson] = r.title;
       const s = p.sims[r.lesson] || (p.sims[r.lesson] = { first: Number(r.score) || 0, best: 0, n: 0 });
@@ -95,12 +95,12 @@ function updateSummary_(course) {
   const out = [head];
   Object.keys(people).sort().forEach(n => {
     const p = people[n];
-    const qv = Object.keys(p.quiz).map(k => p.quiz[k]);
+    const qv = [].concat(...Object.keys(p.quiz).map(k => Object.keys(p.quiz[k]).map(q => p.quiz[k][q])));
     const mins = Math.round(Object.keys(p.lessons).reduce((a, k) => a + p.lessons[k], 0) / 60);
     out.push([n, p.role || '', Object.keys(p.lessons).length, qv.length ? qv.filter(v => v).length / qv.length : '', mins,
       S.filter(k => p.sims[k] && p.sims[k].best >= PASS).length + ' / ' + S.length, p.logs, p.first || '', p.last || '']
       .concat(S.map(k => { const s = p.sims[k]; return s ? '首次 ' + s.first + '｜最高 ' + s.best + '｜' + s.n + ' 次' : ''; }))
-      .concat(L.map(k => { const parts = []; if (p.lessons[k] !== undefined) parts.push('✓'); if (p.quiz[k] !== undefined) parts.push(p.quiz[k] ? '對' : '錯'); if (p.lessons[k]) parts.push(Math.round(p.lessons[k] / 60) + '分'); return parts.join(' '); })));
+      .concat(L.map(k => { const parts = []; if (p.lessons[k] !== undefined) parts.push('✓'); if (p.quiz[k] !== undefined) { const v = Object.keys(p.quiz[k]).map(q => p.quiz[k][q]); parts.push('測驗 ' + v.filter(x => x).length + '/' + v.length); } if (p.lessons[k]) parts.push(Math.round(p.lessons[k] / 60) + '分'); return parts.join(' '); })));
   });
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const name = ('總覽_' + course).slice(0, 90);

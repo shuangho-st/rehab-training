@@ -104,7 +104,7 @@ tr:last-child td{border-bottom:0}
 <body>
 <header class="top">
  <div class="top-in">
-  <button class="home-btn" id="home">綜合複習與總結評量<small id="crumb">第 19–20 週</small></button>
+  <button class="home-btn" id="home">綜合複習與總結評量<small id="crumb">核心課程總結</small></button>
   <span class="chip acc" id="prog">0 / 15</span>
  </div>
  <div class="pbar"><div id="bar" style="width:0%"></div></div>
@@ -326,8 +326,8 @@ function summaryText(){
  const L=[],qs=Object.values(qlog);
  L.push(`綜合複習與總結評量自學紀錄｜${me?me.name:''}｜${new Date().toLocaleDateString('zh-TW')}`);
  L.push(`完成單元：${ALL.filter(x=>done[x.l.id]).length} / ${ALL.length}　測驗首答正確：${qs.filter(q=>q.first).length} / ${qs.length}　錯題待重考：${wrongList().length}`);
- D.forEach(d=>{L.push('');L.push('【'+d.name+'】');d.L.forEach(l=>{const q=qlog[l.id+'_0'],m=Math.round((secs[l.id]||0)/60);
-  L.push(`${done[l.id]?'✓':'　'} ${l.t}｜測驗：${q?(q.first?'首答正確':'首答錯誤')+'（作答 '+q.n+' 次）':'未作答'}${m?'｜約 '+m+' 分鐘':''}`)})});
+ D.forEach(d=>{L.push('');L.push('【'+d.name+'】');d.L.forEach(l=>{const qa=l.quiz.map((_,qi)=>qlog[l.id+'_'+qi]).filter(Boolean),m=Math.round((secs[l.id]||0)/60);
+  L.push(`${done[l.id]?'✓':'　'} ${l.t}｜測驗：${qa.length?'首答正確 '+qa.filter(x=>x.first).length+' / '+l.quiz.length:'未作答'}${m?'｜約 '+m+' 分鐘':''}`)})});
  L.push('');L.push('【模擬個案】');CASES.forEach(c=>{const r=sims[c.id];L.push(`${c.title}｜${r?'最高 '+r.best+' 分（練習 '+r.n+' 次）':'尚未練習'}`)});
  return L.join('\n');
 }
@@ -348,11 +348,11 @@ function home(){
   <span class="meta"><span class="small muted">${wk(d)?'第 '+wk(d)+' 週｜':''}${d.L.length} 個單元</span><span class="chip ${n===d.L.length?'done':''}">${n} / ${d.L.length} 完成</span></span></button>`}).join('')}
  <div class="box goal"><b>建議順序：</b>先讀「總結評量說明」，再完成所有綜合個案。每個個案都要達 80 分以上且沒有不適當的選擇。</div>
  <h2>綜合個案 ${wkTag(SCH.cases)}</h2>
- <p class="small muted">每個個案都可能跨越多個主題，請整合 20 週所學。可以重複練習，紀錄取最高分。</p>
+ <p class="small muted">每個個案都可能跨越多個主題，請整合核心課程所學。可以重複練習，紀錄取最高分。</p>
  ${CASES.map(c=>{const r=sims[c.id];return`<button class="card" data-c="${c.id}"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.ref)}</span>
   <span class="meta"><span class="small muted">${r?'練習 '+r.n+' 次':'尚未練習'}</span><span class="chip ${r&&r.best>=80?'done':''}">${r?'最高 '+r.best+' 分':'未完成'}</span></span></button>`}).join('')}
  ${(()=>{const n=wrongList().length;return n?`<div class="box pitfall"><b>錯題重考：</b>目前有 ${n} 題答錯、還沒重新答對。<div style="margin-top:10px"><button class="btn" id="rvb">開始錯題重考（${n} 題）</button></div></div>`:''})()}
- <p class="small muted">週次依 <a href="../roadmap/">20 週學習地圖</a>，依實際排程調整。</p>
+ <p class="small muted">課程順序請見 <a href="../roadmap/">核心課程規劃</a>。</p>
  <div class="row"><button class="btn ghost" id="cp">複製我的學習紀錄</button><button class="linkbtn" id="sw">不是 ${esc(me.name)}？換人登錄</button></div>
  <div id="cpbox"></div>
  <div class="foot">本課程為總結評量的一部分；最終是否可獨立執業，由總結里程碑會議決定。</div>`;

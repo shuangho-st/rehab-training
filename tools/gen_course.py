@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""由成人吞嚥評估課程頁產生其他課程頁（共用版型：單元、測驗、錯題重考、模擬情境、週次、紀錄回傳）。
+"""由成人吞嚥評估課程頁產生其他課程頁（共用版型：單元、測驗、錯題重考、模擬情境、紀錄回傳）。
 用法：python3 tools/gen_course.py <課程資料夾>…；課程設定寫在 COURSES。"""
 import re, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MULTI_API = 'https://script.google.com/macros/s/AKfycbyLVja3vh0673eF4Nxl4vinYeyAKNK50zs2qc67WhD__fjklxR0_2QmRpi7-9XBty5u0w/exec'  # 共用 Apps Script 的 /exec 網址（部署後填入）
 
 COURSES = {
- 'foundations': dict(title='臨床基礎與專業規範', sub='實習第 1–2 週', ver='foundations-1', prefix='fnd', logbook=True,
+ 'foundations': dict(title='臨床基礎與專業規範', sub='病人安全、病歷與專業素養', ver='foundations-1', prefix='fnd', logbook=True,
    lead='病人安全、感控、病歷閱讀與書寫、專業倫理與溝通、學習方法。每個單元約 8 到 12 分鐘，最後有小測驗；讀完後用模擬情境練習，並每天寫觀察日誌。',
-   order='第 1 週讀「病人安全與感控」與「病歷閱讀與書寫」，第 2 週讀「專業素養」與「學習方法」。第一次進病房前，至少完成「病人安全與感控」。',
+   order='先讀「病人安全與感控」與「病歷閱讀與書寫」，再讀「專業素養」與「學習方法」。第一次進病房前，至少完成「病人安全與感控」。',
    sim='模擬情境', simintro='把規範用在真實情境：進隔離病房、治療中狀況改變、隱私與錄影。可以重複練習，紀錄取最高分。',
    foot='本課程為科內自學教材；感控、病人安全與隱私規範以院內最新規定與督導指導為準。'),
  'instrumental': dict(title='儀器吞嚥檢查判讀', sub='VFSS 與 FEES', ver='instr-1', prefix='ins',
@@ -61,10 +61,10 @@ COURSES = {
    order='依序讀「找證據」「評讀與應用」「個案報告」。開始準備個案報告前讀完。',
    sim='模擬情境', simintro='從臨床問題、找文獻到設計成效測量與報告。',
    foot='本課程為科內自學教材；個案報告須去識別化並依院內規定取得同意。'),
- 'capstone': dict(title='綜合複習與總結評量', sub='第 19–20 週', ver='capstone-1', prefix='cap',
+ 'capstone': dict(title='綜合複習與總結評量', sub='核心課程總結', ver='capstone-1', prefix='cap',
    lead='跨主題的綜合個案：成人與兒童、評估與治療、安全與溝通。用來檢視是否具備獨立執業的能力。',
    order='先讀「總結評量說明」，再完成所有綜合個案。每個個案都要達 80 分以上且沒有不適當的選擇。',
-   sim='綜合個案', simintro='每個個案都可能跨越多個主題，請整合 20 週所學。',
+   sim='綜合個案', simintro='每個個案都可能跨越多個主題，請整合核心課程所學。',
    foot='本課程為總結評量的一部分；最終是否可獨立執業，由總結里程碑會議決定。'),
 }
 
@@ -116,8 +116,6 @@ def build(d, m):
     s = s[:i] + '<b>建議順序：</b>' + m['order'] + s[j:]
     rep("<h2>模擬個案 ${wkTag(SCH.cases)}</h2>", f"<h2>{m['sim']} ${{wkTag(SCH.cases)}}</h2>")
     rep("從看病歷、進病房、檢查、試餵到給建議，每一步都要做決定。可以重複練習，紀錄取最高分。", m['simintro'] + ('' if '紀錄取最高分' in m['simintro'] else '可以重複練習，紀錄取最高分。'))
-    i = s.index(' <details class="box goal"><summary><b>成人核心階段進度'); j = s.index('</details>\n', i) + len('</details>\n')
-    s = s[:i] + ' <p class="small muted">週次依 <a href="../roadmap/">20 週學習地圖</a>，依實際排程調整。</p>\n' + s[j:]
     i = s.index('<div class="foot">'); j = s.index('</div>', i)
     s = s[:i] + '<div class="foot">' + m['foot'] + s[j:]
     for a, b in [("<b>會診資料：</b>", "<b>情境：</b>"), ("<h2>看病歷</h2>", "<h2>開始前</h2>"), ("<h3>病歷查到的資訊</h3>", "<h3>確認到的資訊</h3>"),
@@ -133,8 +131,8 @@ def build(d, m):
         rep('.copyarea{', '.chartpaper{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}\n.copyarea{')
     if m.get('logbook'):
         rep("/* ---------- 畫面 ---------- */", LOGBOOK_CODE)
-        rep(" ${(()=>{const n=wrongList().length;", """ <h2>觀察日誌 ${wkTag(1)}</h2>
- <p class="small muted">第 1–2 週跟診時，每天寫一篇觀察日誌，送給督導。</p>
+        rep(" ${(()=>{const n=wrongList().length;", """ <h2>觀察日誌</h2>
+ <p class="small muted">跟診期間，每天寫一篇觀察日誌，送給督導。</p>
  <button class="card" id="logbtn"><b>寫今天的觀察日誌</b><br><span class="small muted">發生什麼、我的想法、學到什麼、下次怎麼做</span><span class="meta"><span class="small muted">已寫 ${LOGS.length} 篇</span></span></button>
  ${(()=>{const n=wrongList().length;""")
         rep("app.querySelectorAll('.card[data-c]').forEach(b=>b.onclick=()=>simStart(b.dataset.c));",
