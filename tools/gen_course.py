@@ -21,6 +21,16 @@ COURSES = {
    order='先完成「運動言語障礙」的「基礎與分類」與「評估」，再依序讀本課程的「評估當天怎麼做」「從評估到摘要」「治療計畫設計」。第一次獨立評估吶吃病人前，至少讀完前兩個領域。',
    sim='模擬個案', simintro='從評估、判讀、寫目標到安排治療與追蹤，每一步都要做決定。',
    foot='本課程為科內自學教材；評估與治療計畫請與督導討論後執行。'),
+ 'neurogenic-fluency': dict(title='神經性不流暢：評估與治療計畫設計', sub='實作篇', ver='neurofluency-1', prefix='nfl',
+   lead='後天神經性不流暢的原理與鑑別（失語症、言語失用、重複言語、心因性）、評估（個案史、言語樣本、不流暢比例與型態分析、評估摘要），以及從評估結果設計治療計畫（策略選擇、目標撰寫、每次治療安排與成效追蹤）。',
+   order='先完成「運動言語障礙」的「基礎與分類」與「評估」，再依序讀本課程的「原理」「評估」「治療計畫設計」，最後完成三個模擬個案。',
+   sim='模擬個案', simintro='從鑑別、評估到設計治療計畫，每一步都要做決定。',
+   foot='本課程為科內自學教材；後天神經性不流暢的治療證據有限，評估與治療計畫請與督導討論後執行。'),
+ 'aphasia-aac': dict(title='失語症溝通輔具設計', sub='原理與實作', ver='aphasia-aac-1', prefix='aaa', formdesign=True,
+   lead='失語症病人使用溝通輔具的原理、評估能力與溝通需求、設計溝通需求詢問表單，以及溝通板版面設計的思考模式與考量。讀完後用模擬個案練習，並在實作練習中自己設計表單與溝通板。',
+   order='先讀完「成人失語症」的症狀學與「輔助溝通系統（AAC）」的基本概念，再依序讀本課程的「原理」「了解溝通需求」「版面設計與實作」，最後完成模擬個案與實作練習。',
+   sim='模擬個案', simintro='從了解需求、選擇輔具形式到調整版面，每一步都要做決定。',
+   foot='本課程為科內自學教材；輔具設計請與督導討論，並實際讓病人試用後調整。'),
  'head-neck': dict(title='頭頸癌的吞嚥與溝通', sub='治療前、中、後', ver='hnc-1', prefix='hnc',
    lead='頭頸癌手術與放化療對吞嚥與說話的影響、預防與復健、張口困難，以及喉切除後的發聲。讀完後用模擬個案練習。',
    order='依序讀「治療與影響」「吞嚥介入」「溝通」。',
@@ -129,6 +139,18 @@ def build(d, m):
     s = re.sub(r'content\.js\?v=[0-9a-z]*', 'content.js?v=20261127', s)
     if '.chartpaper{' not in s:
         rep('.copyarea{', '.chartpaper{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}\n.copyarea{')
+    if m.get('formdesign'):
+        code = open(os.path.join(ROOT, 'tools', 'formdesign.js'), encoding='utf-8').read()
+        rep("/* ---------- 畫面 ---------- */", code)
+        if '.ln{' not in s:
+            rep('.copyarea{', '.ln{display:block;width:100%;text-align:left;font-size:15px;line-height:1.6;border:1.5px solid transparent;border-radius:8px;padding:7px 10px;margin:2px 0}\n.ln.hit{border-color:var(--ok);background:var(--ok-soft)}.ln.miss{border-color:var(--warn);background:var(--warn-soft)}\n.ln .tag{font-size:12px;font-weight:700;margin-right:6px}.ln.hit .tag{color:var(--ok)}.ln.miss .tag{color:var(--warn)}\n.copyarea{')
+        rep(" ${(()=>{const n=wrongList().length;", """ <h2>實作練習：詢問表單與溝通板設計</h2>
+ <p class="small muted">依情境自己設計溝通需求詢問表單與溝通板版面，畫面會即時顯示溝通板的樣子，並依個案檢核。</p>
+ ${FORMCASES.map(c=>{const r=sims[c.id];return`<button class="card" data-fd="${c.id}"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.info[0])}</span>
+  <span class="meta"><span class="small muted">${r?'練習 '+r.n+' 次':'尚未練習'}</span><span class="chip ${r&&r.best>=80?'done':''}">${r?'最高 '+r.best+' 分':'未完成'}</span></span></button>`}).join('')}
+ ${(()=>{const n=wrongList().length;""")
+        rep("app.querySelectorAll('.card[data-c]').forEach(b=>b.onclick=()=>simStart(b.dataset.c));",
+            "app.querySelectorAll('.card[data-c]').forEach(b=>b.onclick=()=>simStart(b.dataset.c));\n app.querySelectorAll('.card[data-fd]').forEach(b=>b.onclick=()=>fdStart(b.dataset.fd));")
     if m.get('logbook'):
         rep("/* ---------- 畫面 ---------- */", LOGBOOK_CODE)
         rep(" ${(()=>{const n=wrongList().length;", """ <h2>觀察日誌</h2>
