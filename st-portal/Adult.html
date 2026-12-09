@@ -532,6 +532,13 @@ const MODULES = [
   {k:"voice", n:"Voice 嗓音"},
   {k:"flu",   n:"Fluency 流暢度"}
 ];
+/* 新病歷系統 Psychological Assessment 的選項（文字需與電子表單V3一致） */
+const PS_CON  = ["Clear","Drowsy","Confused","Unclear"];
+const PS_MOT  = ["Good","Fair","Lack of motivation","Others"];
+const PS_ATT  = ["Good","Inattention","Others"];
+const PS_COOP = ["Good","Fair","Poor","Others"];
+const PS_EMO  = ["Stable","Depressed","Anxious","Others"];
+const PS_PER  = ["Agnosia","Neglect","Anosognosia","Others"];
 const MOD_NAME = {}; MODULES.forEach(m=>MOD_NAME[m.k]=m.n);
 const on = k => (D.modules||[]).includes(MOD_NAME[k]);
 
@@ -757,6 +764,21 @@ basic(){
     ${check("mh","Medical History",["Hypertension","Diabetes","Aspiration pneumonia","Coronary artery disease","Tracheostomy","Stroke","Dementia","CKD","COPD"])}
     ${text("mh_other","其他病史")}
     ${area("chief","Chief Complaint","個案或家屬主訴")}
+    ${text("referrer","轉介者","如 醫師姓名")}
+  </fieldset>
+  <fieldset><legend>Psychological／Spiritual Assessment</legend>
+    <div class="note">新病歷系統（電子表單V3）的必填項目，帶入時會一起勾選。</div>
+    ${radio("ps_con","Consciousness",PS_CON)}
+    ${radio("ps_mot","Motivation",PS_MOT)}
+    ${radio("ps_att","Attention",PS_ATT)}
+    ${D.ps_att==="Inattention"?text("ps_att_min","可維持專注","如 5","min/task"):""}
+    ${radio("ps_coop","Cooperation",PS_COOP)}
+    ${radio("ps_emo","Emotion",PS_EMO)}
+    ${check("ps_per","Perceptual problem",PS_PER)}
+    ${(D.ps_per||[]).includes("Neglect")?radio("ps_neg","Neglect 側別",["L't","R't"]):""}
+    ${radio("spi_rel","Religion",["No","Yes"])}
+    ${seg("spi_str","Spiritual strength",["0","1","2","3","4"])}
+    ${seg("spi_dis","Spiritual distress",["0","1","2","3","4"])}
   </fieldset>`;
 },
 
@@ -1135,7 +1157,26 @@ out(){
     ${curDraftId?`<button class="btn ghost" id="doneDel">貼好了，刪除這份草稿</button>`:""}
   </div>
   ${curDraftId?`<div class="note" style="margin-top:12px">住院個案之後還會再評估的話，先別刪這份：下次在基本資料輸入同一個病歷號或姓名，就能「載入上一次」。紀錄保留 30 天。</div>`:""}
-  <fieldset style="margin-top:28px"><legend>自動帶入表單系統</legend>
+  <fieldset style="margin-top:28px"><legend>帶入新病歷系統（電子表單V3）</legend>
+    <div class="row" style="margin-top:0">
+      <button class="btn" id="emr3Copy">複製新病歷代碼</button>
+    </div>
+    <ol class="emr-steps">
+      <li>在電子表單V3 打開「成人語言治療紀錄摘要」，輸入病歷號碼按 ENTER，確認是這位個案。</li>
+      <li>回來這裡按「複製新病歷代碼」。</li>
+      <li>到電子表單V3 點書籤列上的「帶入新病歷」，在小視窗按 Ctrl+V 貼上，按「帶入」。過程約 10–30 秒，帶入的欄位會加上橘色框。</li>
+      <li>依小視窗列出的「仍需手動填寫」補齊（如 Long-term goal），檢查無誤後自己按「存檔」「送簽」。</li>
+    </ol>
+    <div class="note">各區塊（Auditory Comprehension 等）會自動按「新增資料」並「送出」一列。分數換算：正常＝1、輕度＝2、中度＝3、重度＝4、完全受限／無法＝5；同一欄對到多個細項時取最差的。</div>
+    <details class="emr-install">
+      <summary>第一次使用：安裝「帶入新病歷」書籤</summary>
+      <p>先按 Ctrl+Shift+B 打開書籤列，再把下面的按鈕<b>拖曳</b>到書籤列上：</p>
+      <p><a class="btn ghost" data-bm href="${EMR3_BOOKMARK}">帶入新病歷</a></p>
+      <p>如果拖不過去：按「複製書籤程式」，在書籤列按右鍵選「新增網頁」，名稱填「帶入新病歷」，網址欄貼上剛複製的內容。</p>
+      <div class="row" style="margin-top:0"><button class="btn ghost" id="bm3Copy">複製書籤程式</button></div>
+    </details>
+  </fieldset>
+  <fieldset style="margin-top:28px"><legend>自動帶入舊表單系統</legend>
     <div class="row" style="margin-top:0">
       <button class="btn" id="emrCopy">複製表單系統代碼</button>
     </div>
@@ -1577,6 +1618,342 @@ function emrFill(){
 const EMR_BOOKMARK = "javascript:"+encodeURIComponent("("+emrFill.toString()+")();void 0");
 
 /* =========================================================
+   帶入新病歷系統（電子表單V3「成人語言治療紀錄摘要」）
+   新系統的欄位代號每次開啟都會變，所以改用畫面上的文字標籤定位。
+   emr3Data()：產生一串動作（ops），每個動作描述「找哪個標籤、選什麼／填什麼」
+     t:"rb"   點選文字為 v 的單選鈕（可給 A＝在哪段文字之後找）
+     t:"radio" 找到標籤 L 後面第一組單選鈕，選 v；x＝選好後填入該選項內的小欄位
+     t:"cb"   勾選文字為 C 的勾選框；x＝勾好後填入後面的小欄位
+     t:"inp"  找到標籤 L 後面第一個文字欄位，填 v；keep＝已有內容就不覆蓋
+     t:"row"  在 S 區塊的「新增資料」填一列（I/P/D、日期、各欄分數），再按「送出」
+   emrFill3()：書籤小工具本體，必須自給自足。
+   ========================================================= */
+const EMR3_TAG = "ST-EMR3";
+const SC_LV  = {"正常":1,"輕度受限":2,"中度受限":3,"重度受限":4,"完全受限":5};
+const SC_FDA = {"正常":1,"輕度":2,"中度":3,"重度":4,"無法":5};
+const SC_SEV = {"正常":1,"輕度":2,"中度":3,"重度":4};
+/* 多個細項取最差的分數（achievement score 1＝100%，5＝0–25%） */
+const scWorst = (keys,map) => {
+  const v=keys.map(k=>map[D[k]]).filter(Boolean);
+  return v.length ? String(Math.max(...v)) : "";
+};
+function emr3Diag(){
+  const a=[];
+  const LI={"認知溝通障礙":"Cognitive-communication disorder","右腦損傷語言問題":"Right hemisphere communication disorder"};
+  if(on("lang")&&D.lang_state!=="無法評估"&&has(D.lang_imp)&&D.lang_imp!=="無明顯問題"){
+    const m=D.lang_imp.match(/^Aphasia — .*\((.+)\)$/);
+    let t=m?`Aphasia, ${m[1]} type`:(LI[D.lang_imp]||D.lang_imp);
+    const sv=(String(D.lang_sev||"").match(/^(\d)/)||[])[1];
+    if(sv!==undefined) t+=` (BDAE severity ${sv})`;
+    a.push(t);
+  }
+  if(has(D.lang_imp_other)) a.push(D.lang_imp_other);
+  if(on("sp")&&D.sp_state!=="無法評估"){
+    (D.sp_imp||[]).filter(x=>x!=="無明顯問題"&&x!=="其他").forEach(x=>{
+      if(x==="Dysarthria"&&has(D.sp_dys)) a.push(`${D.sp_dys.split(" ")[0]} dysarthria`);
+      else a.push(x);
+    });
+  }
+  if(on("sw")&&/^Dysphagia/.test(D.sw_imp||"")){
+    const ph=D.sw_imp.replace(/^Dysphagia — /,"").replace(" + ","-").toLowerCase();
+    a.push(`Dysphagia, ${ph} phase`);
+  }
+  if(on("voice")){ const v=(D.v_imp||[]).filter(x=>/^[A-Z]/.test(x)&&x!=="無明顯問題"); if(v.length) a.push(`Voice disorder (${v.join(", ")})`); }
+  if(on("flu")){ (D.fl_imp||[]).filter(x=>/stuttering|Cluttering/.test(x)).forEach(x=>a.push(x)); }
+  return a.join("; ");
+}
+function emr3Data(){
+  const ops=[], manual=[];
+  const ipd=({Initial:"I",Progress:"P",Discharge:"D"})[D.note_type]||"";
+  const date=emrDate(D.rec_date)||emrDate(todayStr());
+  const mods=[];
+  const row=(S,cells)=>{
+    const c=cells.filter(x=>has(x[1]));
+    if(!c.length) return;
+    if(!mods.includes(S)) mods.push(S);
+    ops.push({t:"row",S,ipd,d:date,c,n:S+"：新增一列"});
+  };
+
+  /* ---- 表頭 ---- */
+  if(has(D.note_type)) ops.push({t:"rb",v:D.note_type,n:"評估類型"});
+  if(has(D.rec_date)) ops.push({t:"inp",L:"評估日期",v:date,n:"評估日期"});
+  if(has(D.referrer)) ops.push({t:"inp",L:"轉介者",v:D.referrer,keep:1,n:"轉介者"});
+  if(has(D.dx)) ops.push({t:"inp",L:"醫療診斷",v:D.dx,keep:1,n:"醫療診斷（系統已帶入就不覆蓋）"});
+
+  /* ---- Psychological／Spiritual ---- */
+  const R=(L,v,n,x)=>{ if(has(v)){ const o={t:"radio",L,v,n}; if(has(x)) o.x=x; ops.push(o); } };
+  R("Consciousness",D.ps_con,"Consciousness");
+  R("Motivation",D.ps_mot,"Motivation");
+  R("Attention",D.ps_att,"Attention",D.ps_att==="Inattention"&&has(D.ps_att_min)?num(D.ps_att_min):"");
+  R("Cooperation",D.ps_coop,"Cooperation");
+  R("Emotion",D.ps_emo,"Emotion");
+  (D.ps_per||[]).forEach(v=>ops.push({t:"cb",A:"Perceptual problem",C:v,n:"Perceptual problem："+v}));
+  if((D.ps_per||[]).includes("Neglect")&&has(D.ps_neg))
+    ops.push({t:"radio",A:"Perceptual problem",C:"Neglect",v:D.ps_neg,n:"Neglect 側別"});
+  R("Religion",D.spi_rel,"Religion");
+  R("Spiritual strength",D.spi_str,"Spiritual strength");
+  R("Spiritual distress",D.spi_dis,"Spiritual distress");
+  ["ps_con","ps_mot","ps_att","ps_coop","ps_emo","spi_rel","spi_str","spi_dis"].forEach(k=>{
+    if(!has(D[k])&&!manual.includes("Psychological／Spiritual Assessment 未填完的項目")) manual.push("Psychological／Spiritual Assessment 未填完的項目");
+  });
+  const dg=emr3Diag();
+  if(dg) ops.push({t:"inp",L:"Speech and language diagnosis",v:dg,n:"Speech and language diagnosis"});
+  manual.push("Long-term goal（下拉選單）");
+
+  /* ---- 語言 ---- */
+  if(on("lang")&&D.lang_state!=="無法評估"){
+    const L=k=>has(D[k])?String(SC_LV[D[k]]||""):"";
+    row("Auditory Comprehension",[
+      ["One-step Command",L("la_cmd1")],["Two-step Command",L("la_cmd2")],[">2 steps Command",L("la_cmd3")],
+      ["Words Understanding",L("la_word")],["Sentences understanding",scWorst(["la_syn","la_para"],SC_LV)]]);
+    row("Verbal Output",[
+      ["Repetition",scWorst(["rp_word","rp_short","rp_long"],SC_LV)],
+      ["Words",scWorst(["nm_obj","nm_act","nm_resp","nm_comp"],SC_LV)],
+      ["Simple sentences",L("lgm_exp")]]);
+    row("Reading",[
+      ["Words",L("rd_wp")],["Sentences",scWorst(["rd_sent","rd_cmd"],SC_LV)],["Paragraphs",L("rd_para")]]);
+    row("Writing",[
+      ["Words",scWorst(["wr_name","wr_copy","wr_dict","wr_nam"],SC_LV)],["Sentences",L("wr_sent")]]);
+    manual.push("Auditory／Verbal Output／Reading／Writing 中我們表單沒有對應的欄位（如 Phrases、Complex sentences）");
+  }
+  /* ---- Oral Motor ---- */
+  const om=[
+    ["Tongue",scWorst(["tg_l","tg_r","tg_u","tg_d"],SC_FDA),D.om_tongue_d],
+    ["Lip",scWorst(["lp_seal","lp_spread","lp_round"],SC_FDA),D.om_lip_d],
+    ["Buccal/Jaw",scWorst(["om_jaw"],SC_FDA),D.om_jaw_d],
+    ["Alternative movement",scWorst(["tg_alt","lp_alt"],SC_FDA)],
+    ["Intelligibility",on("sp")?scWorst(["sp_intel"],SC_SEV):""]];
+  if(on("sp")||on("sw")) row("Oral Motor Function",om);
+
+  /* ---- Swallowing ---- */
+  if(on("sw")&&D.sw_state!=="無法評估"){
+    mods.push("Swallowing");
+    const A="Feeding type";
+    const tube=D.feed==="全管灌"||D.feed==="管灌＋口進食";
+    if(tube){
+      const t=(D.sw_tube||[]).find(x=>["NG","PEG","NJ"].includes(x));
+      if(t) ops.push({t:"radio",L:A,v:t,n:"Feeding type"});
+      else if(has(D.sw_tube)||has(D.sw_tube_other))
+        ops.push({t:"radio",L:A,v:"others",x:[...(D.sw_tube||[]),D.sw_tube_other].filter(has).join("/").slice(0,20),n:"Feeding type"});
+    } else if(D.feed==="全口進食") ops.push({t:"radio",L:A,v:"oral intake",n:"Feeding type"});
+    const fois=(String(D.c_fois||"").match(/FOIS (\d)/)||[])[1];
+    if(fois) ops.push({t:"radio",L:"Swallow function",v:"FOIS",x:fois,n:"Swallow function：FOIS"});
+    if(D.feed==="管灌＋口進食"||D.feed==="全口進食"){
+      const lv=(D.meal||[]).map(emrLv).filter(Boolean).sort();
+      if(lv.length){
+        ops.push({t:"inp",L:"Meal：IDDSI",v:[...new Set(lv)].join(",").slice(0,10),n:"Meal IDDSI"});
+        const top=+lv[lv.length-1], hasFull=(D.meal||[]).includes("Level 7 食物原狀");
+        const diet=hasFull?"full diet":top>=6?"soft diet":top===5?"ground diet":"semi-liquid diet";
+        ops.push({t:"radio",L:"Meal：IDDSI",v:diet,n:"Meal 飲食種類"});
+      }
+      if(emrLv(D.liq)) ops.push({t:"inp",L:"Liquid：IDDSI",v:emrLv(D.liq),n:"Liquid IDDSI"});
+      if(D.intake==="足夠") ops.push({t:"radio",L:"Amount of Oral intake",v:"Normal",n:"Amount of Oral intake"});
+      if(D.intake==="不足 / 營養不良") ops.push({t:"radio",L:"Amount of Oral intake",v:"Malnutrition",n:"Amount of Oral intake"});
+      if(has(D.mealtime)) ops.push({t:"inp",L:"Time spent /meal",v:num(D.mealtime),n:"Time spent/meal"});
+    } else if(tube) ops.push({t:"cb",A:"Oral intake",C:"不適用",n:"Oral intake：不適用"});
+    if(has(D.sw_note)) ops.push({t:"inp",A:"Time spent /meal",L:"Others",v:D.sw_note.slice(0,1000),n:"Swallowing Others"});
+    manual.push("Tactile Training、Swallow function examination 分數表");
+  }
+  if(on("voice")){ mods.push("Voice"); manual.push("Voice 各項分數（Pitch、Loudness…）"); }
+  if(on("flu")){ mods.push("Fluency"); manual.push("Fluency 各項分數（Rhythmic、Prosody…）"); }
+
+  /* ---- Management and Suggestion ---- */
+  const MA="Management and Suggestion";
+  const md=D.m_do||[];
+  if(md.includes("照顧者衛教")) ops.push({t:"cb",A:MA,C:"Caregiver counseling",n:"Caregiver counseling"});
+  if(md.includes("無需進一步治療")) ops.push({t:"cb",A:MA,C:"No further treatment",n:"No further treatment"});
+  if(md.includes("提供衛教單張")) ops.push({t:"cb",A:MA,C:"Provide notes",n:"Provide notes"});
+  const mo=[];
+  const cw=String(D.m_course||"").match(/每週 (\d) 次/);
+  if(cw) ops.push({t:"cb",A:MA,C:"training course",x:cw[1],n:"training course"});
+  else if(has(D.m_course)) mo.push(D.m_course);
+  if(has(D.m_fu)) ops.push({t:"inp",A:MA,L:"Follow up after",v:D.m_fu.replace(" 週"," week(s)").replace(" 月"," month(s)"),n:"Follow up after"});
+  if(has(D.m_other)) mo.push(D.m_other);
+  if(mo.length) ops.push({t:"inp",A:MA,L:"Others",v:mo.join("；"),n:"Management Others"});
+
+  /* 模組勾選框放最前面：勾了下面的區塊才會出現 */
+  const mo2=mods.map(m=>({t:"cb",C:m,n:"勾選 "+m}));
+  manual.push("Cognitive Competence、Behavior、Communication（我們表單沒有對應項目）");
+  if(ipd==="P"||ipd==="D") manual.push("Progress／Discharge：該區塊沒有 Initial 那一列時，系統會拒絕新增（「沒有I不可輸入P」）");
+  return {ops:[...mo2,...ops],manual};
+}
+function emr3Code(){ return EMR3_TAG+JSON.stringify(emr3Data()); }
+
+/* ---- 新病歷書籤本體（會被轉成 javascript: 書籤，請保持自給自足） ---- */
+function emrFill3(){
+  var d=document, TAG="ST-EMR3";
+  if(d.body.innerText.indexOf("成人語言治療紀錄摘要")<0||!d.querySelector("mat-radio-button")){
+    alert("請在電子表單V3的「成人語言治療紀錄摘要」頁面使用這個書籤。"); return;
+  }
+  var old=d.getElementById("st-emr3"); if(old) old.remove();
+  var box=d.createElement("div"); box.id="st-emr3";
+  box.style.cssText="position:fixed;top:70px;right:16px;z-index:2147483000;width:390px;background:#fff;color:#222;"+
+    "border:2px solid #2f6f9f;border-radius:10px;padding:14px;font:14px/1.6 sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28)";
+  box.innerHTML='<div style="font-weight:700;margin-bottom:4px">帶入成人語言治療紀錄摘要</div>'+
+    '<div style="color:#555;font-size:13px">先輸入病歷號碼按 ENTER，確認是這位個案。再到 st-portal 按「複製新病歷代碼」，貼到下面（Ctrl+V）：</div>'+
+    '<textarea style="width:100%;height:70px;margin-top:6px;font:12px monospace"></textarea>'+
+    '<div style="text-align:right;margin-top:8px"><button type="button" data-x="0">關閉</button> '+
+    '<button type="button" data-x="1" style="font-weight:700">帶入</button></div>'+
+    '<div data-r style="margin-top:8px;max-height:320px;overflow:auto;font-size:13px"></div>';
+  d.body.appendChild(box);
+  var ta=box.querySelector("textarea"), res=box.querySelector("[data-r]"), go=box.querySelector('[data-x="1"]');
+  ta.focus();
+  box.querySelector('[data-x="0"]').onclick=function(){ box.remove(); };
+
+  function N(s){ return String(s||"").replace(/＞/g,">").replace(/[：:\s]/g,"").toLowerCase(); }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  async function until(fn,ms){ var t=Date.now(), v; while(Date.now()-t<(ms||2000)){ v=fn(); if(v) return v; await sleep(80); } return fn(); }
+  function mine(n){ return box.contains(n)||(n.closest&&n.closest(".cdk-overlay-container")); }
+  function follows(ref,el){ return !ref||!!(ref.compareDocumentPosition(el)&4); }
+  function afterAll(ref,sel){ return [].filter.call(d.querySelectorAll(sel),function(el){ return !mine(el)&&follows(ref,el); }); }
+  function after(ref,sel){ return afterAll(ref,sel)[0]||null; }
+  function findText(label,from){
+    var k=N(label), tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT), n;
+    while((n=tw.nextNode())){
+      if(box.contains(n)||!follows(from,n)) continue;
+      if(N(n.nodeValue)===k) return n;
+    }
+    return null;
+  }
+  function own(el){ return [].map.call(el.childNodes,function(c){ return c.nodeType===3?c.nodeValue:""; }).join(""); }
+  function findHead(name){
+    var hs=d.querySelectorAll("h1,h2,h3,h4,h5");
+    for(var i=0;i<hs.length;i++) if(N(own(hs[i]))===N(name)) return hs[i];
+    return null;
+  }
+  function byText(sel,txt,from){
+    var k=N(txt);
+    return afterAll(from,sel).filter(function(el){ return N(el.textContent)===k; })[0]||null;
+  }
+  function mark(el){ if(el){ el.style.outline="3px solid #f0a020"; el.style.outlineOffset="1px"; } }
+  function setVal(el,v){
+    var P=el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
+    el.focus();
+    Object.getOwnPropertyDescriptor(P,"value").set.call(el,v);
+    el.dispatchEvent(new Event("input",{bubbles:true}));
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+    el.dispatchEvent(new KeyboardEvent("keyup",{bubbles:true,key:"Tab"}));
+    el.blur();
+    mark(el.closest("mat-form-field")||el);
+  }
+  var FLD="input:not([type=radio]):not([type=checkbox]):not([type=hidden]),textarea";
+  function pickRadio(g,v){
+    var rbs=[].slice.call(g.querySelectorAll("mat-radio-button")), k=N(v);
+    var rb=rbs.filter(function(r){ return N(r.textContent)===k; })[0]||rbs.filter(function(r){ return N(r.textContent).indexOf(k)===0; })[0];
+    if(!rb) return null;
+    if(!rb.classList.contains("mat-radio-checked")) (rb.querySelector("input")||rb).click();
+    mark(rb); return rb;
+  }
+  function setCb(cb,want){
+    var inp=cb.querySelector("input"), isOn=cb.classList.contains("mat-checkbox-checked")||(inp&&inp.checked);
+    if(isOn!==want) (inp||cb).click();
+    mark(cb);
+  }
+  async function pickSel(field,v){
+    var sel=field.querySelector("mat-select"); if(!sel) return false;
+    var vt=sel.querySelector(".mat-select-value-text");
+    if(vt&&N(vt.textContent)===N(v)) return true;
+    (sel.querySelector(".mat-select-trigger")||sel).click();
+    var opts=await until(function(){ var a=d.querySelectorAll(".cdk-overlay-container mat-option"); return a.length?a:null; },1500);
+    if(!opts) return false;
+    opts=[].slice.call(opts);
+    var k=N(v), o=opts.filter(function(x){ return N(x.textContent)===k; })[0]||opts.filter(function(x){ return N(x.textContent).indexOf(k)===0; })[0];
+    if(o) o.click();
+    else{
+      sel.dispatchEvent(new KeyboardEvent("keydown",{bubbles:true,key:"Escape",keyCode:27}));
+      var bd=d.querySelector(".cdk-overlay-backdrop"); if(bd) bd.click();
+    }
+    await until(function(){ return !d.querySelector(".cdk-overlay-container mat-option"); },1000);
+    if(o) mark(field);
+    return !!o;
+  }
+  function label(f){ var l=f.querySelector("mat-label"); return l?l.textContent:""; }
+
+  async function doRow(op){
+    var h=await until(function(){ return findHead(op.S); },2500);
+    if(!h) throw "畫面上找不到「"+op.S+"」區塊";
+    var sub=afterAll(h,"button").filter(function(b){ return N(b.textContent)==="送出"; })[0];
+    if(!sub) throw "找不到「送出」按鈕";
+    var fs=afterAll(h,"mat-form-field").filter(function(f){ return sub.compareDocumentPosition(f)&2; });
+    var miss=[];
+    var fI=fs.filter(function(f){ return N(label(f))==="i/p/d"; })[0];
+    if(op.ipd){ if(!fI||!(await pickSel(fI,op.ipd))) miss.push("I/P/D"); }
+    var fD=fs.filter(function(f){ return /date/i.test(f.textContent)&&f.querySelector("input"); })[0];
+    if(fD) setVal(fD.querySelector("input"),op.d); else miss.push("date");
+    for(var i=0;i<op.c.length;i++){
+      var c=op.c[i], k=N(c[0]), j=-1;
+      fs.forEach(function(f,x){ if(j<0&&f.querySelector("mat-select")&&N(label(f))===k) j=x; });
+      if(j<0||!(await pickSel(fs[j],c[1]))){ miss.push(c[0]); continue; }
+      if(c[2]&&fs[j+1]&&fs[j+1].querySelector("textarea")) setVal(fs[j+1].querySelector("textarea"),c[2]);
+    }
+    var tb=after(h,"table"), n0=tb?tb.querySelectorAll("tr").length:0;
+    var e0=(d.body.innerText.match(/不可輸入/g)||[]).length;
+    sub.click();
+    await sleep(700);
+    if((d.body.innerText.match(/不可輸入/g)||[]).length>e0) throw "系統拒絕新增（沒有 Initial 那一列時不能新增 P／D）";
+    if(tb&&tb.querySelectorAll("tr").length<=n0) miss.push("（沒看到新的一列，請確認是否有送出）");
+    return miss;
+  }
+
+  async function run(o){
+    var ok=0, bad=[], warn=[];
+    for(var i=0;i<o.ops.length;i++){
+      var op=o.ops[i];
+      try{
+        var ref=op.A?findText(op.A):null;
+        if(op.A&&!ref) throw "找不到「"+op.A+"」";
+        if(op.t==="rb"){
+          var rb=byText("mat-radio-button",op.v,ref); if(!rb) throw "找不到選項";
+          if(!rb.classList.contains("mat-radio-checked")) (rb.querySelector("input")||rb).click(); mark(rb);
+        } else if(op.t==="row"){
+          var m=await doRow(op); if(m.length) warn.push(op.n+"：沒填到 "+m.join("、"));
+        } else if(op.C){
+          var cb=await until(function(){ return byText("mat-checkbox",op.C,ref); },op.t==="cb"?1500:300);
+          if(!cb) throw "找不到勾選框「"+op.C+"」";
+          if(op.t==="cb"){
+            setCb(cb,true);
+            if(op.x){ await sleep(150); var xi=after(cb,FLD); if(!xi) throw "找不到後面的欄位"; setVal(xi,op.x); }
+          } else {
+            var g=after(cb,"mat-radio-group"); if(!g||!pickRadio(g,op.v)) throw "找不到選項「"+op.v+"」";
+          }
+        } else {
+          var lb=findText(op.L,ref); if(!lb) throw "找不到「"+op.L+"」";
+          if(op.t==="radio"){
+            var g2=after(lb,"mat-radio-group"), r=g2&&pickRadio(g2,op.v);
+            if(!r) throw "找不到選項「"+op.v+"」";
+            if(op.x){
+              await sleep(200);
+              var xi2=afterAll(r,FLD).filter(function(e){ return g2.contains(e); })[0];
+              if(!xi2) throw "找不到選項後面的欄位"; setVal(xi2,op.x);
+            }
+          } else {
+            var el=after(lb,FLD); if(!el) throw "找不到欄位";
+            if(op.keep&&el.value.trim()){ warn.push(op.n+"：系統已有內容，未覆蓋"); continue; }
+            setVal(el,op.v);
+          }
+        }
+        ok++;
+        if(op.t==="cb"&&!op.A) await sleep(300);   // 勾模組後等區塊出現
+      }catch(e){ bad.push(op.n+"："+e); }
+    }
+    function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+    function ul(t,a,col){ return a.length?'<div style="margin-top:6px"><b style="color:'+(col||"#222")+'">'+t+'</b><br>'+a.map(esc).join("<br>")+'</div>':""; }
+    res.innerHTML='<div style="color:#1b6b3a;font-weight:700">完成 '+ok+' / '+o.ops.length+' 項（橘色框）</div>'+
+      ul("沒有帶入成功：",bad,"#b3261e")+ul("請留意：",warn)+ul("仍需手動填寫：",o.manual||[])+
+      '<div style="margin-top:8px;color:#a33">再按一次「帶入」會重複新增各區塊的資料列。請逐項檢查後，再自己按「存檔」「送簽」。</div>';
+  }
+
+  go.onclick=function(){
+    var raw=ta.value.trim(), o;
+    if(raw.indexOf(TAG)!==0){ alert("這不是 st-portal 產生的新病歷代碼，請回 st-portal 按「複製新病歷代碼」。"); return; }
+    try{ o=JSON.parse(raw.slice(TAG.length)); }catch(e){ alert("代碼不完整，請回 st-portal 重新複製。"); return; }
+    go.disabled=true; res.innerHTML="帶入中，請勿操作頁面…";
+    run(o).then(function(){ go.disabled=false; },function(e){ go.disabled=false; res.textContent="發生錯誤："+e; });
+  };
+}
+const EMR3_BOOKMARK = "javascript:"+encodeURIComponent("("+emrFill3.toString()+")();void 0");
+
+/* =========================================================
    報告產生
    ========================================================= */
 function P(){ // 個案代稱
@@ -1605,6 +1982,21 @@ function docHeader(){
   return `復健醫學部 語言治療組　成人評估紀錄\n${"─".repeat(30)}\n${meta.join("｜")}`;
 }
 
+/* Psychological／Spiritual Assessment 一行摘要 */
+function psyLine(){
+  const a=[];
+  if(has(D.ps_con))  a.push(`Consciousness ${D.ps_con}`);
+  if(has(D.ps_mot))  a.push(`Motivation ${D.ps_mot}`);
+  if(has(D.ps_att))  a.push(`Attention ${D.ps_att}${D.ps_att==="Inattention"&&has(D.ps_att_min)?`（maintain ${num(D.ps_att_min)} min/task）`:""}`);
+  if(has(D.ps_coop)) a.push(`Cooperation ${D.ps_coop}`);
+  if(has(D.ps_emo))  a.push(`Emotion ${D.ps_emo}`);
+  if(has(D.ps_per))  a.push(`Perceptual problem ${(D.ps_per||[]).map(x=>x==="Neglect"&&has(D.ps_neg)?`Neglect（${D.ps_neg}）`:x).join("、")}`);
+  const sp=[];
+  if(has(D.spi_rel)) sp.push(`Religion ${D.spi_rel}`);
+  if(has(D.spi_str)) sp.push(`Spiritual strength ${D.spi_str}`);
+  if(has(D.spi_dis)) sp.push(`Spiritual distress ${D.spi_dis}`);
+  return [a.length?`Psychological：${a.join("，")}`:"", sp.length?`Spiritual：${sp.join("，")}`:""].filter(Boolean);
+}
 function secBasic(mode){
   const id=[];
   if(has(D.name))   id.push(`姓名：${D.name}`);
@@ -1619,7 +2011,8 @@ function secBasic(mode){
       has(D.onset)?`發病／手術日期：${D.onset}`:"",
       has(D.dx)?`Medical Diagnosis：${D.dx}`:"",
       has(D.mh)||has(D.mh_other)?`Medical History：${[list(D.mh),D.mh_other].filter(has).join("、")}`:"",
-      has(D.chief)?`Chief Complaint：${D.chief}`:""
+      has(D.chief)?`Chief Complaint：${D.chief}`:"",
+      ...psyLine()
     ]);
   }
   const who=[];
@@ -1633,6 +2026,7 @@ function secBasic(mode){
     lines.push(`既往病史：${[list(D.mh),D.mh_other].filter(has).join("、")}。`);
   if(has(D.onset)) lines.push(`發病／手術日期為 ${D.onset}。`);
   if(has(D.chief)) lines.push(`主訴：${D.chief}`);
+  psyLine().forEach(x=>lines.push(x+"。"));
   return blk("基本資料",lines);
 }
 
@@ -2406,7 +2800,7 @@ function bump(){
   document.getElementById("pct").textContent=`目前已完成 ${p}%`;
 }
 // 會改變畫面結構的欄位需重繪；其餘只切樣式
-const RERENDER=new Set(["modules","feed","home_ok","guss_do","c_strat","c_exer","sw_sys"]);
+const RERENDER=new Set(["modules","feed","home_ok","guss_do","c_strat","c_exer","sw_sys","ps_att","ps_per"]);
 function softRefresh(k,el){
   touch();
   if(RERENDER.has(k)||/^g[1-4]_/.test(k)){ render(); return; }
@@ -2664,7 +3058,7 @@ document.addEventListener("click",e=>{
   if(!b) return;
   if(b.dataset.pins){ phrInsert(b.dataset.pins,b.dataset.pv); return; }
   if(b.dataset.pdel){ phrForget(b.dataset.pdel,b.dataset.pv); return; }
-  if(b.id==="print"||b.id==="copy"||b.id==="emrCopy") phrLearn();
+  if(b.id==="print"||b.id==="copy"||b.id==="emrCopy"||b.id==="emr3Copy") phrLearn();
   if(b.dataset.go!==undefined){ step=+b.dataset.go; render(); return; }
   if(b.id==="prev"){ step--; render(); return; }
   if(b.id==="next"){ step++; render(); return; }
@@ -2693,6 +3087,8 @@ document.addEventListener("click",e=>{
   }
 
   if(b.id==="emrCopy"){ copyText(emrCode(),"已複製代碼，到表單系統點「帶入評估」書籤"); return; }
+  if(b.id==="emr3Copy"){ copyText(emr3Code(),"已複製代碼，到電子表單V3點「帶入新病歷」書籤"); return; }
+  if(b.id==="bm3Copy"){ copyText(EMR3_BOOKMARK,"已複製書籤程式"); return; }
   if(b.id==="bmCopy"){ copyText(EMR_BOOKMARK,"已複製書籤程式"); return; }
 
   if(b.id==="reset"){
