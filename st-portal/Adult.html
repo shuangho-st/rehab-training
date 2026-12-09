@@ -1167,6 +1167,7 @@ out(){
       <li>到電子表單V3 點書籤列上的「帶入新病歷」，在小視窗按 Ctrl+V 貼上，按「帶入」。過程約 10–30 秒，帶入的欄位會加上橘色框。</li>
       <li>依小視窗列出的「仍需手動填寫」補齊（如 Long-term goal），檢查無誤後自己按「存檔」「送簽」。</li>
     </ol>
+    ${on("sw")?(()=>{const t=emr3SwOthers();return `<div class="field" style="margin-top:12px"><span class="flabel">Swallowing「Others」會帶入的內容<span class="hint">${t.length} / ${EMR3_SW_MAX} 字${t.endsWith("…")?"，超過上限，最後的內容已截斷":""}</span></span><textarea readonly style="min-height:120px">${esc(t)}</textarea></div>`;})():""}
     <div class="note">各區塊（Auditory Comprehension 等）會自動按「新增資料」並「送出」一列。分數換算：正常＝1、輕度＝2、中度＝3、重度＝4、完全受限／無法＝5；同一欄對到多個細項時取最差的。</div>
     <details class="emr-install">
       <summary>第一次使用：安裝「帶入新病歷」書籤</summary>
@@ -1662,6 +1663,54 @@ function emr3Diag(){
   if(on("flu")){ (D.fl_imp||[]).filter(x=>/stuttering|Cluttering/.test(x)).forEach(x=>a.push(x)); }
   return a.join("; ");
 }
+
+/* Swallowing「Others」（上限 1000 字）：把結構化欄位放不下的吞嚥內容濃縮成一段。
+   依重要性排序，超過上限時從最後面（各次 Swallow Trial 細節）開始捨去。 */
+const EMR3_SW_MAX = 1000;
+function emr3SwOthers(){
+  if(!on("sw")) return "";
+  if(D.sw_state==="無法評估") return spacing(`目前無法進行吞嚥評估${has(D.sw_state_why)?`，${D.sw_state_why}`:""}。`);
+  const seg=[];
+  const add=(t,v)=>{ if(has(v)) seg.push(t?`${t}：${v}`:v); };
+  const oral=[...(D.c_oral||[]),D.c_oral_other].filter(has);
+  const phar=[...(D.c_phar||[]),D.c_phar_other].filter(has);
+  add("Impression",D.sw_imp);
+  add("口腔期問題",oral.join("、"));
+  add("咽部期問題",phar.join("、"));
+  add("吞嚥相關因素",[...sysItems(),D.sw_sys_note].filter(has).join("、"));
+  if(has(D.meal_other)) add("質地說明",D.meal_other);
+  if(has(D.thick)) add("增稠",D.thick);
+  if(has(D.home_ok)){
+    const strat=stratOut(), oralOK=oralAllowed();
+    const h=[D.home_ok];
+    if(oralOK&&has(D.home_food)) h.push(`可練習質地 ${list(D.home_food)}`);
+    if(oralOK&&has(D.home_amt))  h.push(`每口量 ${D.home_amt}`);
+    if(oralOK&&has(D.home_freq)) h.push(D.home_freq);
+    add("課程外進食",h.join("，"));
+    if(oralOK&&strat.length) add("建議吞嚥策略",list(strat));
+  }
+  add("治療方式",[...(D.c_train||[]),D.c_train_other].filter(has).join("、"));
+  if(has(D.c_exer)) add("口腔與吞嚥運動",`${list(D.c_exer)}${has(D.c_exer_dose)?`（${D.c_exer_dose}）`:""}`);
+  add("口腔照護",list(D.oral_care));
+  add("提醒",D.home_note);
+  const ex=examItems();
+  if(ex.length) add("進一步檢查",`${ex.join("、")}${has(D.exam_when)?`（${D.exam_when}）`:""}${has(D.exam_why)?`，目的：${D.exam_why}`:""}`);
+  add("",D.sw_note);
+  const g=gussLine("list");
+  if(has(g)) add("",g.split("\n").map(x=>x.trim()).join("，"));
+  trialOverall("list").forEach(x=>add("",x));
+  if(omHere("sw")) omLines("list").forEach(x=>add("",String(x).trim()));
+  TRIALS.filter(t=>Object.keys(t).some(k=>has(t[k]))).forEach((t,i)=>{
+    const ls=trialText(t,i,"list").split("\n").map(x=>x.trim()).filter(Boolean);
+    add(`Trial ${i+1}`,ls.slice(1).map(x=>x.replace(/^測試：/,"")).join("，"));
+  });
+  let out="";
+  for(const x of seg.map(x=>spacing(x.replace(/[。；\s]+$/,""))+"。")){
+    if((out+x).length<=EMR3_SW_MAX) out+=x;
+    else{ const room=EMR3_SW_MAX-out.length; if(room>20) out+=x.slice(0,room-1)+"…"; break; }
+  }
+  return out;
+}
 function emr3Data(){
   const ops=[], manual=[];
   const ipd=({Initial:"I",Progress:"P",Discharge:"D"})[D.note_type]||"";
@@ -1751,7 +1800,8 @@ function emr3Data(){
       if(D.intake==="不足 / 營養不良") ops.push({t:"radio",L:"Amount of Oral intake",v:"Malnutrition",n:"Amount of Oral intake"});
       if(has(D.mealtime)) ops.push({t:"inp",L:"Time spent /meal",v:num(D.mealtime),n:"Time spent/meal"});
     } else if(tube) ops.push({t:"cb",A:"Oral intake",C:"不適用",n:"Oral intake：不適用"});
-    if(has(D.sw_note)) ops.push({t:"inp",A:"Time spent /meal",L:"Others",v:D.sw_note.slice(0,1000),n:"Swallowing Others"});
+    const swo=emr3SwOthers();
+    if(swo) ops.push({t:"inp",A:"Time spent /meal",L:"Others",v:swo,n:"Swallowing Others"});
     manual.push("Tactile Training、Swallow function examination 分數表");
   }
   if(on("voice")){ mods.push("Voice"); manual.push("Voice 各項分數（Pitch、Loudness…）"); }
