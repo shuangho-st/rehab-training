@@ -98,6 +98,18 @@ tr:last-child td{border-bottom:0}
 .wk{display:inline-block;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 10px;margin-right:8px;vertical-align:middle;white-space:nowrap}
 .wkplan td:first-child{white-space:nowrap;font-weight:700;color:var(--accent)}
 .copyarea{width:100%;min-height:180px;font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin-top:10px}
+.au-paper{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:14px 0;font-family:var(--serif);box-shadow:0 10px 24px -18px rgba(0,0,0,.4)}
+.au-hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px;font-family:var(--sans)}
+.au-sec{font-family:var(--sans);font-size:14px;font-weight:700;color:var(--ink2);margin:12px 0 2px}
+.au-s{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:6px;padding:6px 8px;margin:1px 0;font:inherit;font-size:16px;line-height:1.7;min-height:44px}
+.au-s:hover{background:var(--surface2)}
+.au-s.on{background:var(--bad-soft);text-decoration:underline wavy var(--bad);text-underline-offset:5px}
+.au-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bad);color:#fff;font:700 12px var(--sans);margin-right:6px;vertical-align:2px;text-decoration:none}
+.au-fl{margin:8px 0}.au-ta{width:100%;font-size:16px}
+.au-r{border-left:4px solid var(--line);background:var(--surface);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0}
+.au-r.h{border-color:var(--ok)}.au-r.m{border-color:var(--warn)}
+.chip.au-hi{background:var(--bad-soft);color:var(--bad)}
+.au-say{margin:6px 0 0;color:var(--ink2);font-style:italic}
 </style>
 </head>
 <body>
@@ -109,7 +121,7 @@ tr:last-child td{border-bottom:0}
  <div class="pbar"><div id="bar" style="width:0%"></div></div>
 </header>
 <main class="wrap" id="app"></main>
-<script src="content.js?v=20261127"></script>
+<script src="content.js?v=20261210"></script>
 <script>
 /* ===================== 設定 ===================== */
 // 貼上 Google Apps Script 部署後的網址（/exec 結尾），留空則只存在本機
@@ -229,6 +241,69 @@ function reviewQ(){
  document.getElementById('bk').onclick=()=>{rv.i=rv.list.length;reviewQ()};
 }
 
+/* ---------- 督導抓錯練習（資料：content.js 的 AUDITS、AUDIT_CHECK） ---------- */
+const HAS_AU=typeof AUDITS!=='undefined'&&AUDITS.length;
+let AU=null;
+const auSents=c=>c.secs.flatMap(([,ss],i)=>ss.map((s,j)=>Object.assign({id:i+'_'+j},s)));
+function auStart(id){
+ const c=AUDITS.find(x=>x.id===id);AU={c,flags:{},t0:Date.now()};
+ cur='audit';header('督導抓錯｜'+c.title);window.scrollTo(0,0);auDraw();
+}
+function auDraw(){
+ const c=AU.c,all=auSents(c);let k=0;
+ const marked=all.filter(s=>s.id in AU.flags);
+ app.innerHTML=`<p class="small muted" style="margin-top:22px">督導抓錯練習</p><h1>${esc(c.title)}</h1>
+ <div class="scene"><b>實習生小安：</b>「${esc(c.intro)}」</div>
+ <p>你是小安的督導。請讀他的紀錄，<b>點選你認為有錯的句子</b>，並寫下你會給他的回饋（哪裡錯、為什麼、該怎麼改）。</p>
+ <div class="au-paper"><div class="au-hd"><b>吞嚥評估紀錄</b><span class="small muted">實習生 小安</span></div>
+ <p class="small muted" style="margin:0 0 6px">${esc(c.ref)}</p>
+ ${c.secs.map(([h,ss],i)=>`<div class="au-sec">${esc(h)}</div>`+ss.map((s,j)=>{const id=i+'_'+j,on=id in AU.flags;if(on)k++;return`<button class="au-s${on?' on':''}" data-s="${id}" aria-pressed="${on}">${on?`<span class="au-n">${k}</span>`:''}${esc(s.t)}</button>`}).join('')).join('')}
+ </div>
+ <h2>我的批註（${marked.length}）</h2>
+ ${marked.length?marked.map((s,i)=>`<div class="au-fl"><p class="small muted" style="margin:0 0 4px">${i+1}.「${esc(s.t)}」</p><textarea class="inp au-ta" data-f="${s.id}" rows="2" placeholder="哪裡錯？為什麼？應該怎麼改？">${esc(AU.flags[s.id])}</textarea></div>`).join(''):'<p class="small muted">還沒有標記。點上面紀錄裡的句子即可標記，再點一次取消。</p>'}
+ <div class="err" id="au-err"></div>
+ <div class="nav"><button class="btn ghost" id="bk">離開</button><button class="btn" id="go">送出批改</button></div>`;
+ app.querySelectorAll('.au-s').forEach(b=>b.onclick=()=>{const id=b.dataset.s;if(id in AU.flags)delete AU.flags[id];else AU.flags[id]='';
+  const y=window.scrollY;auDraw();window.scrollTo(0,y);const t=app.querySelector(`.au-ta[data-f="${id}"]`);if(t)t.focus({preventScroll:true});});
+ app.querySelectorAll('.au-ta').forEach(t=>t.oninput=()=>{AU.flags[t.dataset.f]=t.value});
+ document.getElementById('bk').onclick=home;
+ document.getElementById('go').onclick=()=>{if(!marked.length){document.getElementById('au-err').textContent='請至少標記一句你認為有錯的句子。';return}auResult();};
+}
+function auResult(){
+ const c=AU.c,all=auSents(c),ids=Object.keys(c.errors);
+ const hit=new Set(all.filter(s=>s.e&&s.id in AU.flags).map(s=>s.e));
+ const fp=all.filter(s=>!s.e&&s.id in AU.flags);
+ const w=e=>c.errors[e].sev==='高'?2:1,tw=ids.reduce((a,e)=>a+w(e),0),hw=ids.filter(e=>hit.has(e)).reduce((a,e)=>a+w(e),0);
+ const hi=ids.filter(e=>c.errors[e].sev==='高'),hiHit=hi.filter(e=>hit.has(e)).length;
+ const score=Math.max(0,Math.round(hw/tw*100)-fp.length*5),pass=score>=80&&hiHit===hi.length;
+ const sec=Math.min((Date.now()-AU.t0)/1000,3600),sOf=e=>all.find(s=>s.e===e);
+ const o=sims[c.id]||{best:0,n:0};sims[c.id]={best:Math.max(o.best,score),n:o.n+1};sv(K.sim,sims);
+ const fbText=all.filter(s=>s.id in AU.flags).map((s,i)=>`${i+1}.${s.e?'':'（誤判）'}「${s.t.slice(0,20)}…」${AU.flags[s.id]||'（未寫回饋）'}`).join('｜');
+ AU.rec={type:'模擬個案',domain:'督導抓錯練習',lesson:c.id,title:'督導抓錯｜'+c.title,score,correct:pass,n:sims[c.id].n,sec:Math.round(sec),
+  note:`抓到 ${hit.size}/${ids.length}｜高風險 ${hiHit}/${hi.length}｜誤判 ${fp.length}｜回饋：${fbText}`};
+ header('督導抓錯｜結果');window.scrollTo(0,0);
+ app.innerHTML=`<h1>${esc(c.title)}｜結果</h1>
+ <div class="score">${score} 分</div>
+ <div class="kv"><b>抓到的錯誤</b><span>${hit.size} / ${ids.length}</span><b>高風險錯誤</b><span>${hiHit} / ${hi.length}</span><b>誤判（其實沒錯）</b><span>${fp.length}</span><b>作答時間</b><span>${Math.floor(sec/60)} 分 ${Math.round(sec%60)} 秒</span></div>
+ <div class="box ${pass?'tip':'pitfall'}">${pass?'<b>通過。</b>高風險的錯誤都抓到了。':'<b>建議再練一次。</b>'+(hiHit<hi.length?'有高風險的錯誤沒抓到，這些錯會留在病歷裡，影響病人安全。':'再細心一點就能通過。')}</div>
+ <h2>逐項對照</h2>
+ ${ids.map(e=>{const x=c.errors[e],h=hit.has(e),s=sOf(e);return`<div class="au-r ${h?'h':'m'}"><span class="chip ${x.sev==='高'?'au-hi':''}">${x.sev}風險</span> <span class="chip ${h?'done':''}">${h?'抓到':'漏掉'}</span>
+  <p style="margin:6px 0 2px"><b>${esc(x.title)}</b></p><p class="small muted" style="margin:0">「${esc(s.t)}」</p>
+  <p class="small" style="margin:6px 0 0">${esc(x.why)}<br><b>正確做法：</b>${esc(x.fix)}</p>
+  ${h?`<p class="small" style="margin:6px 0 0"><b>你的回饋：</b>${esc(AU.flags[s.id]||'（未寫）')}</p><p class="small au-say">小安：「其實我當時是想……${esc(x.think)}謝謝督導，我會改。」</p>`:`<p class="small au-say">這個錯沒被指出，會留在病歷裡。小安當時的想法：「${esc(x.think)}」</p>`}</div>`}).join('')}
+ ${fp.map(s=>`<div class="au-r"><span class="chip">誤判</span><p class="small" style="margin:6px 0 0">「${esc(s.t)}」這句其實沒有錯。</p></div>`).join('')}
+ <h2>回饋品質自評</h2>
+ <p class="small muted">對照上面的說明，回頭看你寫的回饋，勾選做到的項目。自評會和成績一起回傳給督導。</p>
+ <div id="au-ck">${AUDIT_CHECK.map((t,i)=>`<button class="opt" data-k="${i}" aria-pressed="false">${esc(t)}</button>`).join('')}</div>
+ <p class="small muted">計分：高風險錯誤 2 分、中風險 1 分，換算成 100 分；每個誤判扣 5 分。通過標準：80 分以上且高風險錯誤全部抓到。</p>
+ <div class="nav"><button class="btn ghost" id="ag">再練一次</button><button class="btn" id="bk">送出並回首頁</button></div>`;
+ const ck=new Set();
+ app.querySelectorAll('#au-ck .opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.k;if(ck.has(i)){ck.delete(i);b.classList.remove('pick')}else{ck.add(i);b.classList.add('pick')}b.setAttribute('aria-pressed',ck.has(i))});
+ const send=()=>{if(!AU.rec)return;AU.rec.note=`自評 ${ck.size}/${AUDIT_CHECK.length}（${AUDIT_CHECK.filter((_,i)=>ck.has(i)).join('、')||'無'}）｜`+AU.rec.note;queue(AU.rec);AU.rec=null};
+ document.getElementById('ag').onclick=()=>{send();auStart(c.id)};
+ document.getElementById('bk').onclick=()=>{send();home()};
+}
+
 /* ---------- 模擬個案 ---------- */
 let SM=null;
 function simStart(id){
@@ -328,6 +403,7 @@ function summaryText(){
  D.forEach(d=>{L.push('');L.push('【'+d.name+'】');d.L.forEach(l=>{const qa=l.quiz.map((_,qi)=>qlog[l.id+'_'+qi]).filter(Boolean),m=Math.round((secs[l.id]||0)/60);
   L.push(`${done[l.id]?'✓':'　'} ${l.t}｜測驗：${qa.length?'首答正確 '+qa.filter(x=>x.first).length+' / '+l.quiz.length:'未作答'}${m?'｜約 '+m+' 分鐘':''}`)})});
  L.push('');L.push('【模擬個案】');CASES.forEach(c=>{const r=sims[c.id];L.push(`${c.title}｜${r?'最高 '+r.best+' 分（練習 '+r.n+' 次）':'尚未練習'}`)});
+ if(HAS_AU){L.push('');L.push('【督導抓錯練習】');AUDITS.forEach(c=>{const r=sims[c.id];L.push(`${c.title}｜${r?'最高 '+r.best+' 分（練習 '+r.n+' 次）':'尚未練習'}`)})}
  return L.join('\n');
 }
 function copySummary(){
@@ -350,6 +426,10 @@ function home(){
  <p class="small muted">從看病歷、進病房、檢查、試餵到給建議，每一步都要做決定。可以重複練習，紀錄取最高分。</p>
  ${CASES.map(c=>{const r=sims[c.id];return`<button class="card" data-c="${c.id}"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.ref)}</span>
   <span class="meta"><span class="small muted">${r?'練習 '+r.n+' 次':'尚未練習'}</span><span class="chip ${r&&r.best>=80?'done':''}">${r?'最高 '+r.best+' 分':'未完成'}</span></span></button>`}).join('')}
+ ${HAS_AU?`<h2>督導抓錯練習</h2>
+ <p class="small muted">換你當督導：實習生小安交來的紀錄裡藏了錯，找出來並寫下回饋。可以重複練習，紀錄取最高分。</p>
+ ${AUDITS.map(c=>{const r=sims[c.id];return`<button class="card" data-au="${c.id}"><b>${esc(c.title)}</b><br><span class="small muted">${esc(c.ref)}</span>
+  <span class="meta"><span class="small muted">${r?'練習 '+r.n+' 次':'尚未練習'}</span><span class="chip ${r&&r.best>=80?'done':''}">${r?'最高 '+r.best+' 分':'未完成'}</span></span></button>`}).join('')}`:''}
  ${(()=>{const n=wrongList().length;return n?`<div class="box pitfall"><b>錯題重考：</b>目前有 ${n} 題答錯、還沒重新答對。<div style="margin-top:10px"><button class="btn" id="rvb">開始錯題重考（${n} 題）</button></div></div>`:''})()}
  <p class="small muted">課程順序請見 <a href="../roadmap/">核心課程規劃</a>。</p>
  <div class="row"><button class="btn ghost" id="cp">複製我的學習紀錄</button><button class="linkbtn" id="sw">不是 ${esc(me.name)}？換人登錄</button></div>
@@ -357,6 +437,7 @@ function home(){
  <div class="foot">本課程為科內自學教材，內容為學理概要；生命徵象標準、隔離規範與飲食質地以院內規範、醫囑與督導指導為準。</div>`;
  app.querySelectorAll('.card[data-d]').forEach(b=>b.onclick=()=>domain(b.dataset.d));
  app.querySelectorAll('.card[data-c]').forEach(b=>b.onclick=()=>simStart(b.dataset.c));
+ app.querySelectorAll('.card[data-au]').forEach(b=>b.onclick=()=>auStart(b.dataset.au));
  document.getElementById('cp').onclick=copySummary;
  const rvb=document.getElementById('rvb');if(rvb)rvb.onclick=review;
  document.getElementById('sw').onclick=()=>{if(outbox.length){flush();}
