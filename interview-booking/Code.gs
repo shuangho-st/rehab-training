@@ -20,7 +20,8 @@ const RESUME_URL = 'https://shh.tmu.edu.tw/page/WelfareRecruited.aspx';
 const TAB = '預約';
 const HEAD = ['預約時間', '姓名', 'Email', '電話', '面試日期', '時段', '狀態'];
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.p === 'sim') return simPage_();
   let html;
   try {
     const boot = JSON.stringify({
@@ -144,4 +145,97 @@ function escapeHtml_(s) {
   return String(s).replace(/[&<>"]/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
   });
+}
+
+
+/* ══════════════ 電腦模擬實作（?p=sim） ══════════════
+   - 題目放在試算表「模擬題目」分頁（A 標題、B 個案資料、C 問題），不放在程式碼裡（repo 是公開的）
+   - 進入要輸入「設定」分頁 B1 的代碼（面試官在考場電腦上輸入）
+   - 一關一關作答，送出後不能回頭改；作答存在「模擬作答」分頁
+*/
+const SIM_Q = '模擬題目';
+const SIM_A = '模擬作答';
+const SIM_SET = '設定';
+const SIM_MINUTES = 15;
+
+function simPage_() {
+  const boot = JSON.stringify({ minutes: SIM_MINUTES }).replace(/</g, '\\u003c');
+  const raw = HtmlService.createTemplateFromFile('Sim').getRawContent()
+    .replace('<?!= boot ?>', function () { return boot; });
+  return HtmlService.createHtmlOutput(protectScript_(raw))
+    .setTitle('語言治療師面試｜模擬實作')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function simSheets_() {
+  const ss = SpreadsheetApp.getActive();
+  let q = ss.getSheetByName(SIM_Q);
+  if (!q) {
+    q = ss.insertSheet(SIM_Q);
+    q.getRange(1, 1, 1, 3).setValues([['標題', '個案資料', '問題']]).setFontWeight('bold');
+    q.setFrozenRows(1);
+  }
+  let a = ss.getSheetByName(SIM_A);
+  if (!a) {
+    a = ss.insertSheet(SIM_A);
+    a.getRange(1, 1, 1, 3).setValues([['開始時間', '姓名', '完成時間']]).setFontWeight('bold');
+    a.setFrozenRows(1);
+  }
+  let st = ss.getSheetByName(SIM_SET);
+  if (!st) {
+    st = ss.insertSheet(SIM_SET);
+    st.getRange(1, 1, 2, 2).setValues([
+      ['模擬實作代碼', String(Math.floor(100000 + Math.random() * 900000))],
+      ['說明', '應徵者在考場電腦打開 …/exec?p=sim，輸入 B1 的代碼才能開始。要換代碼直接改 B1。']
+    ]);
+  }
+  return { q: q, a: a, code: String(st.getRange(1, 2).getValue()).trim() };
+}
+
+function simStages_(q) {
+  const n = q.getLastRow() - 1;
+  if (n <= 0) return [];
+  return q.getRange(2, 1, n, 3).getValues()
+    .filter(function (r) { return String(r[0]).trim() || String(r[2]).trim(); })
+    .map(function (r) { return { title: String(r[0]), info: String(r[1]), question: String(r[2]) }; });
+}
+
+function simCheck_(code) {
+  const sh = simSheets_();
+  if (!sh.code || String(code || '').trim() !== sh.code) throw new Error('代碼不正確，請洽面試官');
+  return sh;
+}
+
+function simStart(code, name) {
+  const sh = simCheck_(code);
+  name = clean_(name, 40);
+  if (!name) throw new Error('請填寫姓名');
+  const stages = simStages_(sh.q);
+  if (!stages.length) throw new Error('題目還沒設定，請洽面試官');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    sh.a.appendRow([new Date(), esc_(name), '']);
+    return { row: sh.a.getLastRow(), total: stages.length, index: 0, stage: stages[0] };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function simAnswer(code, row, index, answer) {
+  const sh = simCheck_(code);
+  const stages = simStages_(sh.q);
+  row = Number(row); index = Number(index);
+  if (!(row >= 2 && row <= sh.a.getLastRow()) || !(index >= 0 && index < stages.length)) throw new Error('作答資料有誤，請洽面試官');
+  const col = 4 + index;
+  const head = sh.a.getRange(1, col);
+  if (!head.getValue()) head.setValue('第' + (index + 1) + '關：' + stages[index].title).setFontWeight('bold');
+  const cell = sh.a.getRange(row, col);
+  if (String(cell.getValue()) === '') cell.setValue(esc_(String(answer || '').slice(0, 5000)));
+  const next = index + 1;
+  if (next >= stages.length) {
+    sh.a.getRange(row, 3).setValue(new Date());
+    return { done: true };
+  }
+  return { done: false, total: stages.length, index: next, stage: stages[next] };
 }
