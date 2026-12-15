@@ -87,9 +87,9 @@ $('info').innerHTML = [
   '請於 <strong>' + esc(BOOT.deadlineLabel) + '</strong> 前完成預約。',
   '地點：' + esc(BOOT.place),
   '請攜帶雙和醫院制式履歷表（<a href="' + esc(BOOT.resumeUrl) + '" target="_blank" rel="noopener">由此下載</a>）。',
-  '兩天都無法配合或有其他問題，請聯絡 ' + esc(BOOT.contact) + '。'
+  '兩天都無法配合，或預約後需要取消、不需要面試，請回信或聯絡 ' + esc(BOOT.contact) + '。'
 ].map((t) => '<li>' + t + '</li>').join('');
-$('doneContact').textContent = '如需更改，請用同一個 Email 回到此頁重新選擇，或聯絡 ' + BOOT.contact + '。';
+$('doneContact').textContent = '如需改期，請用同一個 Email 回到此頁重新選擇；如需取消、不需要面試，請回信或聯絡 ' + BOOT.contact + '。';
 
 function showErr(t) { const m = $('msg'); m.className = 'msg err'; m.textContent = t; }
 function clearErr() { const m = $('msg'); m.className = 'msg'; m.textContent = ''; }
