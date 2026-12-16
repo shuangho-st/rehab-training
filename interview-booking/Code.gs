@@ -156,7 +156,7 @@ function escapeHtml_(s) {
 const SIM_Q = '模擬題目';
 const SIM_A = '模擬作答';
 const SIM_SET = '設定';
-const SIM_MINUTES = 15;
+const SIM_MINUTES = 60;
 
 function simPage_() {
   const boot = JSON.stringify({ minutes: SIM_MINUTES }).replace(/</g, '\\u003c');
