@@ -76,7 +76,7 @@ function bookingSubmit(data) {
     const counts = counts_(all);
     if ((counts[slot.id] || 0) >= CAPACITY) throw new Error(slot.label + ' 已額滿，請選其他日期');
     mine.forEach(function (r) { sh.getRange(r.row, 7).setValue('已改期'); });
-    sh.appendRow([new Date(), esc_(name), esc_(email), "'" + phone, slot.id, slot.label, '有效']);
+    sh.appendRow([new Date(), esc_(name), esc_(email), "'" + phone, "'" + slot.id, slot.label, '有效']);
     return { ok: true, moved: mine.length > 0, label: slot.label };
   } finally {
     lock.releaseLock();
@@ -101,8 +101,16 @@ function rows_(sh) {
   const n = sh.getLastRow() - 1;
   if (n <= 0) return [];
   return sh.getRange(2, 1, n, HEAD.length).getValues().map(function (r, i) {
-    return { row: i + 2, email: String(r[2]).toLowerCase(), slot: String(r[4]), status: String(r[6]) };
+    return { row: i + 2, email: String(r[2]).toLowerCase(), slot: slotId_(r[4]), status: String(r[6]) };
   });
+}
+
+/* 試算表會把 2027-01-05 這種文字自動變成日期，讀回來要轉回 yyyy-MM-dd 才對得上時段 id */
+function slotId_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v)) {
+    return Utilities.formatDate(v, 'Asia/Taipei', 'yyyy-MM-dd');
+  }
+  return String(v).trim();
 }
 
 function counts_(all) {
