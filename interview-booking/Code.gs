@@ -9,11 +9,11 @@
 const TITLE = '雙和醫院 語言治療師面試預約';
 const CAPACITY = 2;
 const SLOTS = [
-  { id: '2026-12-22', label: '12/22（二）上午 8:30–10:00' },
-  { id: '2026-12-24', label: '12/24（四）上午 8:30–10:00' }
+  { id: '2027-01-05', label: '1/5（二）上午 8:30–10:00' },
+  { id: '2027-01-07', label: '1/7（四）上午 8:30–10:00' }
 ];
-const DEADLINE = '2026-12-17T23:59:59+08:00';   // 這個時間之後頁面不再接受預約
-const DEADLINE_LABEL = '12/17（四）';
+const DEADLINE = '2026-12-30T23:59:59+08:00';   // 這個時間之後頁面不再接受預約
+const DEADLINE_LABEL = '12/30（三）';
 const PLACE = '雙和醫院 第二醫療大樓五樓 復健醫學部語言治療室（新北市中和區中正路291號）';
 const CONTACT = '17398@s.tmu.edu.tw 或 (02)2249-0088 分機1610 江老師';
 const RESUME_URL = 'https://shh.tmu.edu.tw/page/WelfareRecruited.aspx';
