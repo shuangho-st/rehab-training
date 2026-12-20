@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>個別化督導抓錯練習</title>
+<meta name="claude:search" content="語言治療實習生的個別化督導抓錯練習：學員扮演督導，批改學弟妹寫的 SNAPPS 與課節計畫，找出藏在裡面的錯誤並寫回饋，最後依能力項目顯示抓錯結果與複習重點，可複製結果給督導。類似病歷審閱練習、找錯題本。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 臨床、溫和、像督導桌上的一疊待批報告
+   IDEA: 學弟小安交來的紀錄，拿紅筆批改
+   PICTURE: 紙本紀錄單；被標記的句子有紅色波浪線
+   COLOUR and TYPE: 白紙、墨色、督導紅筆 #d2283c；Noto Sans TC 介面、Noto Serif TC 紀錄
+   LAYOUT: 單欄；首頁為能力地圖與題目清單，作答頁為紀錄單＋批註，結果頁為逐項對照 */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#14161b);--paper:light-dark(#fff,#1d2028);--ink:light-dark(#1f2430,#e6e8ee);--mute:light-dark(#5f6675,#9aa1b0);--line:light-dark(#d9dce3,#323745);--red:light-dark(#d2283c,#ff6b78);--redbg:light-dark(#fdecee,#3a1d22);--ok:light-dark(#1d6f5c,#5fd0b0);--okbg:light-dark(#e6f4f0,#17302a);--warn:light-dark(#9a5b00,#f0b35a);--warnbg:light-dark(#fbf1e2,#33280f);--chip:light-dark(#f3f4f7,#262a34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 60px}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.12;margin:0 0 8px;font-weight:900;text-wrap:balance}
+h2{font-size:21px;margin:28px 0 10px}
+.lead{color:var(--mute);margin:0 0 14px;max-width:62ch}
+.small{font-size:14px}.mute{color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{border:0;border-radius:10px;min-height:48px;padding:10px 18px;font-weight:700;background:var(--ink);color:var(--paper)}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.nav{display:flex;gap:10px;margin-top:24px;border-top:1px solid var(--line);padding-top:16px}.nav .btn{flex:1}
+.card{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.card:hover{border-color:var(--ink)}
+.meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:13px;padding:1px 10px;border-radius:99px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.hi{background:var(--redbg);color:var(--red)}
+.skills{display:grid;gap:8px;margin:6px 0 8px}
+.sk{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.sk .row{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.bar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ink)}
+.scene{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px 16px;margin:14px 0}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:14px 0;font-family:"Noto Serif TC",serif;box-shadow:0 10px 24px -18px rgba(0,0,0,.4)}
+.ph{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:8px;font-family:"Noto Sans TC",sans-serif}
+.sec{font-family:"Noto Sans TC",sans-serif;font-size:14px;font-weight:700;color:var(--mute);margin:12px 0 2px}
+.s{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:6px;padding:6px 8px;margin:1px 0;font:inherit;line-height:1.7;min-height:44px}
+.s:hover{background:var(--chip)}
+.s.on{background:var(--redbg);text-decoration:underline wavy var(--red);text-underline-offset:5px}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:700 12px "Noto Sans TC",sans-serif;margin-right:6px;vertical-align:2px}
+textarea{width:100%;font:16px/1.5 "Noto Sans TC",sans-serif;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);color:var(--ink);min-height:60px;resize:vertical}
+.err{color:var(--red);font-size:14px;min-height:1.4em}
+.score{font-size:44px;font-weight:900;line-height:1.1;color:var(--red)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:10px 0}.kv b{color:var(--mute);font-weight:500}
+.box{border-radius:12px;padding:12px 16px;margin:14px 0}.box.ok{background:var(--okbg)}.box.no{background:var(--warnbg)}
+.r{border-left:4px solid var(--line);background:var(--paper);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0}
+.r.h{border-color:var(--ok)}.r.m{border-color:var(--warn)}
+.say{margin:6px 0 0;color:var(--mute);font-style:italic}
+.opt{display:block;width:100%;text-align:left;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;min-height:44px}
+.opt.on{border-color:var(--ink);background:var(--chip)}
+pre{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><h1>個別化督導抓錯練習</h1><p class="lead">載入中……</p></main>
+<script>
+{
+/* 換題只要改 CASES：每題＝情境（ref、intro）＋紀錄句子（secs，e 指向錯誤）＋錯誤清單（errors）。
+   sk 是錯誤對應的能力項目，見 SKILLS。個案皆為教學用虛構資料。 */
+const SKILLS={
+ safe:['安全判斷','由口進食與介入前，先確認安全與吸入徵兆，不只看嗆咳。','複習：吞嚥評估的吸入徵兆、試餵前的醫療穩定度。'],
+ goal:['目標可測量','G、O、P 用同一種度量；寫清楚條件、提示、分子分母與時間。','複習：SMART 目標、達成率的寫法。'],
+ why:['推論有依據','結論要有觀察支持，並說明選擇介入的理由。','複習：從評估發現推到介入的理由、鑑別其他可能。'],
+ adapt:['依個案調整','依認知、注意力、疼痛、意識狀態調整指導語與難度。','複習：分步驟指導、teach-back、難度分級。'],
+ dx:['診斷與紀錄完整','寫出語言病理診斷與類型，用到的教材都列進去。','複習：醫學診斷與語言病理診斷的差別。']};
+const CHECK=['指出具體位置與問題','說明為什麼錯（依據）','給出可執行的修正做法','先處理安全的問題','語氣具體、尊重'];
+const CASES=[
+{id:'w1',type:'SNAPPS',title:'吞嚥｜水嗆咳後還能不能練喝水',
+ ref:'楊先生（虛構），52 歲，右側基底核出血術後第 9 天，鼻胃管灌食，清醒可遵從指令。',
+ intro:'督導，我照你教的流程評了，他稠的都沒嗆，我覺得可以讓他自己練喝水！',
+ secs:[['S／N',[
+  {t:'口腔機轉：左側唇下垂，舌上抬及前伸阻力欠佳，軟顎對稱。'},
+  {t:'IDDSI 3 液體 1、2、3 c.c. 各兩口，均未出現嗆咳、濕嗓音或清喉嚨。'},
+  {t:'IDDSI 0 水 2 c.c. 出現吞嚥中嗆咳，咳嗽力量尚可。'},
+  {t:'使用用力吞嚥搭配低頭後喝水未再嗆咳，表示已無吸入。',e:'a'}]],
+ ['A／P',[
+  {t:'因稠液各口都安全，判斷稀液體也可以開始練習。',e:'b'},
+  {t:'建議家屬在病房用滴管讓個案自行練習喝水，每天 3 次。',e:'c'},
+  {t:'G：個案能正確執行用力吞嚥，達成率 80%。O：本次練習 1 次，成功。',e:'d'},
+  {t:'P：同 G。',e:'e'}]]],
+ errors:{
+  a:{sk:'safe',sev:'高',title:'用了策略不嗆咳＝沒有吸入',why:'無咳嗽不能排除靜默吸入；策略是否有效需要更多徵象或儀器檢查確認。',fix:'記錄濕嗓音、清喉嚨、呼吸與血氧等多項徵象，必要時建議 VFSS／FEES。',think:'他用了策略就沒嗆了，我覺得策略有效。'},
+  b:{sk:'why',sev:'高',title:'用稠液的結果推論稀液也安全',why:'稀液已出現嗆咳，稠液安全不能推到稀液；結論和證據相反。',fix:'目前液體維持 IDDSI 3；稀液只在治療師監督下、配合已驗證的策略做治療性練習。',think:'我想說他稠的表現很好，應該可以往上加。'},
+  c:{sk:'safe',sev:'高',title:'讓家屬在病房自行練稀液體',why:'策略效果還沒確認，無人監督下練習稀液風險高。',fix:'稀液練習先限治療課中；家屬衛教以質地、姿勢、一口量與觀察徵象為主。',think:'家屬很想幫忙，我想說給他們一個可以做的事。'},
+  d:{sk:'goal',sev:'中',title:'G 寫達成率、O 只寫 1 次',why:'G 和 O 的度量不一致，1 次無法算 80%。',fix:'例如 G「在口語提示下，以 IDDSI 3 液體執行用力吞嚥 10 次，正確 8 次以上」，O 寫實際分子分母。',think:'我想說有寫百分比比較專業。'},
+  e:{sk:'goal',sev:'中',title:'P 只寫「同 G」',why:'P 要依今天的表現寫下次要維持或調整什麼。',fix:'寫出下次的策略、質地、提示方式，以及調整的理由。',think:'目標還沒達到，我想說就照原本的。'}}},
+{id:'w2',type:'SNAPPS',title:'吞嚥｜意識不佳、氣切病人的口腔刺激',
+ ref:'周先生（虛構），35 歲，腦出血合併水腦症多次手術後，氣切、鼻胃管，叫得醒但無法維持清醒。',
+ intro:'督導，這床我做冰酸刺激，有誘發到幾次吞嚥，我想說可以開始試吃了。',
+ secs:[['S／N',[
+  {t:'治療前床頭抬高 45 度，先完成口腔清潔。'},
+  {t:'右側臉頰與舌部張力偏高，以畫圈方式做面部按摩。'},
+  {t:'冰酸棉棒刺激前咽門弓 10 次，誘發吞嚥 4 次。'},
+  {t:'刺激過程中氣切口分泌物增加，未暫停，繼續完成 10 次刺激。',e:'a'}]],
+ ['A／P',[
+  {t:'肌張力偏高，需等張力下降後才能開始吞嚥相關介入。',e:'b'},
+  {t:'因有誘發到吞嚥，下次以 IDDSI 4 小量試餵觀察反應。',e:'c'},
+  {t:'P：定期進行面部按摩與冰酸刺激，促進吞嚥反應。',e:'d'},
+  {t:'下次記錄刺激前後的血氧、呼吸與分泌物變化。'}]]],
+ errors:{
+  a:{sk:'safe',sev:'高',title:'分泌物增加仍繼續刺激',why:'分泌物增加可能代表無法處理口咽分泌物、有吸入風險。',fix:'暫停、請護理師協助抽痰，觀察血氧與呼吸，穩定後再決定是否繼續。',think:'我想說做完 10 次比較完整。'},
+  b:{sk:'why',sev:'中',title:'把「等張力下降」當成介入的前提',why:'口腔照護、感覺刺激、擺位與分泌物管理現在就能做，不必等。',fix:'寫出現階段可做的介入，並設定再評估的時間點與條件。',think:'我以為張力高的時候做什麼都沒用。'},
+  c:{sk:'safe',sev:'高',title:'意識不佳就準備試餵',why:'無法維持清醒是由口進食的主要禁忌；誘發到吞嚥不等於能安全進食。',fix:'先以清醒度、分泌物處理、自發吞嚥頻率作為試餵前的條件。',think:'有吞下去，我覺得可以往前一步了。'},
+  d:{sk:'goal',sev:'中',title:'P 沒有可測量的目標',why:'「定期」「促進」無法判斷有沒有進步。',fix:'例如「冰酸刺激 10 次，誘發吞嚥 6 次以上，且刺激後 5 分鐘內出現自發吞嚥」。',think:'他狀況很差，我不知道目標要怎麼訂。'}}},
+{id:'w3',type:'課節計畫',title:'失語症｜詞彙提取策略課',
+ ref:'洪先生（虛構），63 歲，左側中大腦動脈梗塞後 4 個月，表達困難明顯、聽理解尚可。',
+ intro:'督導，這是我下週的課節計畫，我有把提示階層寫得很詳細！',
+ secs:[['基本資料',[
+  {t:'醫學診斷：Left MCA infarction。語言病理診斷：Aphasia。',e:'a'},
+  {t:'教材：日常用品圖卡。',e:'b'}]],
+ ['目標與程序',[
+  {t:'目標：出現詞彙提取困難時，個案能自行運用策略，達成率 80%。',e:'c'},
+  {t:'程序：出現提取困難時，治療師指向策略單提示個案選擇策略。'},
+  {t:'提示階層：字數提示 → 尾字提示 → 首字提示 → 二選一 → 仿說。'},
+  {t:'若連續說出同一個錯誤詞彙，請個案重複唸到說對為止。',e:'d'}]],
+ ['備註',[
+  {t:'暖身時個案無法口語說出今天日期與星期，評估為定向感欠佳。',e:'e'},
+  {t:'練習時把提取困難與成功次數寫在紙上給個案看。'}]]],
+ errors:{
+  a:{sk:'dx',sev:'中',title:'語言病理診斷沒寫類型',why:'只寫 Aphasia，無法支持策略選擇與預後判斷。',fix:'依評估寫出類型（如非流暢型）與主要症狀。',think:'我不太確定他是哪一型，就先寫大分類。'},
+  b:{sk:'dx',sev:'中',title:'程序用到策略單，教材沒列',why:'教材要包含程序中用到的所有工具，別人才能照著做。',fix:'教材加上策略單與紀錄紙。',think:'策略單每次都會帶，我就忘了寫。'},
+  c:{sk:'goal',sev:'高',title:'目標寫「自行」，程序卻有提示',why:'有治療師提示就不是自行，目標和程序互相矛盾。',fix:'改為「在視覺提示（指策略單）下，個案能選擇並運用策略，10 次中 8 次」，之後再撤除提示。',think:'我想說最終目標就是他能自己用。'},
+  d:{sk:'adapt',sev:'中',title:'固持時要求重複唸到對',why:'固持時反覆練習錯誤詞彙會加強錯誤、增加挫折。',fix:'暫停、轉換話題或休息，再回到新的題目。',think:'我想說多練幾次就會改過來。'},
+  e:{sk:'why',sev:'高',title:'把「說不出」推論成定向感差',why:'表達性失語的個案可能知道日期但說不出來，證據不足以判斷定向感。',fix:'改用不需口說的方式確認（指月曆、選擇題），再下結論。',think:'他答不出來，我就記成定向感不好。'}}},
+{id:'w4',type:'課節計畫',title:'右腦中風｜呼吸與發聲課',
+ ref:'邱先生（虛構），66 歲，右側中大腦動脈梗塞，左側偏癱、左側忽視，注意力與記憶力較差，氣切已封管。',
+ intro:'督導，上次他腹式呼吸做不太起來，這次我想讓他多練幾次！',
+ secs:[['基本資料',[
+  {t:'診斷：Right MCA infarction。',e:'a'},
+  {t:'上次課節個案以胸式呼吸為主，未能正確做出一次腹式呼吸。'}]],
+ ['目標與程序',[
+  {t:'目標：個案能正確執行腹式呼吸，連續 10 次。',e:'b'},
+  {t:'一開始先完整說明腹式呼吸的五個步驟，再請個案一次做完。',e:'c'},
+  {t:'吹水練習時，請個案用最大力氣把水吹到最大聲。',e:'d'},
+  {t:'說明後問個案「聽懂了嗎？」，個案點頭即開始練習。',e:'e'},
+  {t:'教材放在個案右側或正前方，說話時站在個案右前方。'}]]],
+ errors:{
+  a:{sk:'dx',sev:'中',title:'只有醫學診斷，沒有語言病理診斷',why:'課節目標要對應語言病理問題（如吶吃、嗓音問題），才看得出為何練呼吸。',fix:'補上語言病理診斷與主要症狀。',think:'我以為寫中風就夠了。'},
+  b:{sk:'adapt',sev:'中',title:'目標跳太大',why:'上次一次都做不到，直接要連續 10 次，容易失敗、挫折。',fix:'先分級，例如「手放腹部、觸覺提示下，吐氣時腹部內收 5 次中 3 次」。',think:'我想說多練就會。'},
+  c:{sk:'adapt',sev:'中',title:'一次給完整五步驟',why:'注意力與記憶力差的個案無法記住長指令。',fix:'一次一個步驟、示範加觸覺提示，做對再加下一步。',think:'我怕講不完整他會做錯。'},
+  d:{sk:'why',sev:'中',title:'吹水用最大力氣',why:'半阻塞聲道練習的目的是輕鬆、省力發聲，用力反而增加喉部緊繃。',fix:'以舒適音量、穩定氣流練習，觀察是否放鬆。',think:'我以為越大聲代表越有力。'},
+  e:{sk:'adapt',sev:'中',title:'點頭就算理解',why:'認知受影響的個案常會點頭，但不一定理解。',fix:'請個案用自己的話說或做一次給你看（teach-back）。',think:'他有點頭，我就以為懂了。'}}},
+{id:'w5',type:'課節計畫',title:'吞嚥運動｜高齡、急性咽炎',
+ ref:'葉先生（虛構），88 歲，急性咽炎後吞嚥疼痛與吞嚥困難，由口進食軟質，無神經疾病史。',
+ intro:'督導，我排了三個最常用的吞嚥運動，回家作業也寫好了！',
+ secs:[['目標與教材',[
+  {t:'選擇 Masako、CTAR、舌根運動，因為這三項是最常用的吞嚥運動。',e:'a'},
+  {t:'目標：個案能完成舌根運動至少 1 組。',e:'b'}]],
+ ['程序',[
+  {t:'Masako：舌尖輕咬住後吞嚥，熟練後改成含一口布丁做同樣動作。',e:'c'},
+  {t:'個案表示吞嚥時喉嚨痛，仍依計畫完成全部阻力運動。',e:'d'},
+  {t:'每項運動先示範，再請個案做一次確認動作正確。'},
+  {t:'回家作業：請個案示範一次三項運動，確認可以自己做。'}]]],
+ errors:{
+  a:{sk:'why',sev:'中',title:'選運動的理由是「最常用」',why:'運動要對應評估發現的問題（如舌根後縮不足、喉部上抬不足），而且要先想病因。',fix:'寫出每項運動對應的問題；急性咽炎的吞嚥困難多為暫時，先與醫師確認治療與再評估時間。',think:'我想說常用的應該比較有效。'},
+  b:{sk:'goal',sev:'中',title:'「1 組」沒有定義',why:'看不出一組幾下、維持幾秒、需要什麼提示。',fix:'例如「示範下，舌根後縮維持 5 秒 × 10 下，動作正確 8 下以上」。',think:'我以為大家都知道一組是多少。'},
+  c:{sk:'safe',sev:'高',title:'Masako 加上食物',why:'Masako 只用口水練習；含食物做會增加吸入風險。',fix:'只用口水練習，並說明不可搭配食物或液體。',think:'我想說跟真的吃東西結合比較實用。'},
+  d:{sk:'adapt',sev:'中',title:'喉嚨痛仍照計畫做完',why:'疼痛時做阻力運動可能加重不適、降低配合，也要回頭想病因。',fix:'降低強度或暫停，記錄疼痛程度並回報醫師。',think:'我怕沒做完就沒效果。'}}}];
+
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let rec=ld('w5-rec',{}),AU=null;
+const sents=c=>c.secs.flatMap(([,ss],i)=>ss.map((s,j)=>Object.assign({id:i+'_'+j},s)));
+function skillStats(){
+ const st={};Object.keys(SKILLS).forEach(k=>st[k]={hit:0,n:0,tried:0});
+ CASES.forEach(c=>Object.entries(c.errors).forEach(([e,x])=>{st[x.sk].n++;const r=rec[c.id];if(r){st[x.sk].tried++;if(r.hits.includes(e))st[x.sk].hit++}}));
+ return st;
+}
+function home(){
+ window.scrollTo(0,0);const st=skillStats();
+ app.innerHTML=`<h1>個別化督導抓錯練習</h1>
+ <p class="lead">換你當督導。學弟小安交來 5 份 SNAPPS 與課節計畫，每份都藏了幾個錯。點選有錯的句子、寫下你會給他的回饋，送出後對照答案。</p>
+ <h2>練習的能力</h2>
+ <div class="skills">${Object.entries(SKILLS).map(([k,s])=>{const v=st[k];return`<div class="sk"><div class="row"><b>${esc(s[0])}</b><span class="mute">${v.tried?`抓到 ${v.hit} / ${v.tried}`:`共 ${v.n} 個錯`}</span></div><div class="small mute">${esc(s[1])}</div><div class="bar"><i style="width:${v.tried?v.hit/v.tried*100:0}%"></i></div></div>`}).join('')}</div>
+ <h2>練習題</h2>
+ ${CASES.map((c,i)=>{const r=rec[c.id];return`<button class="card" data-c="${c.id}"><b>${i+1}. ${esc(c.title)}</b><br><span class="small mute">${esc(c.type)}｜${esc(c.ref)}</span><span class="meta"><span class="small mute">${Object.keys(c.errors).length} 個錯</span><span class="chip ${r&&r.pass?'ok':''}">${r?`最高 ${r.best} 分`:'未練習'}</span></span></button>`}).join('')}
+ <div class="nav"><button class="btn ghost" id="cp">複製結果給督導</button></div><div id="cpbox"></div>
+ <p class="small mute">個案皆為教學用虛構資料。</p>`;
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>start(b.dataset.c));
+ $('#cp').onclick=copy;
+}
+function start(id){AU={c:CASES.find(x=>x.id===id),flags:{},t0:Date.now()};draw()}
+function draw(keep){
+ const c=AU.c,all=sents(c),marked=all.filter(s=>s.id in AU.flags);let k=0;const y=window.scrollY;
+ app.innerHTML=`<p class="small mute">${esc(c.type)}</p><h1>${esc(c.title)}</h1>
+ <div class="scene"><b>小安：</b>「${esc(c.intro)}」</div>
+ <div class="paper"><div class="ph"><b>${esc(c.type)}</b><span class="small mute">實習生 小安</span></div><p class="small mute" style="margin:0 0 4px">${esc(c.ref)}</p>
+ ${c.secs.map(([h,ss],i)=>`<div class="sec">${esc(h)}</div>`+ss.map((s,j)=>{const id=i+'_'+j,on=id in AU.flags;if(on)k++;return`<button class="s${on?' on':''}" data-s="${id}" aria-pressed="${on}">${on?`<span class="n">${k}</span>`:''}${esc(s.t)}</button>`}).join('')).join('')}</div>
+ <h2>我的批註（${marked.length}）</h2>
+ ${marked.length?marked.map((s,i)=>`<p class="small mute" style="margin:10px 0 4px">${i+1}.「${esc(s.t)}」</p><textarea data-f="${s.id}" placeholder="哪裡錯？為什麼？應該怎麼改？">${esc(AU.flags[s.id])}</textarea>`).join(''):'<p class="small mute">點上面紀錄裡的句子即可標記，再點一次取消。</p>'}
+ <div class="err" id="er"></div>
+ <div class="nav"><button class="btn ghost" id="bk">回首頁</button><button class="btn red" id="go">送出批改</button></div>`;
+ if(keep)window.scrollTo(0,y);else window.scrollTo(0,0);
+ app.querySelectorAll('.s').forEach(b=>b.onclick=()=>{const id=b.dataset.s;if(id in AU.flags)delete AU.flags[id];else AU.flags[id]='';draw(true);const t=app.querySelector(`textarea[data-f="${id}"]`);if(t)t.focus({preventScroll:true})});
+ app.querySelectorAll('textarea').forEach(t=>t.oninput=()=>{AU.flags[t.dataset.f]=t.value});
+ $('#bk').onclick=home;
+ $('#go').onclick=()=>{if(!marked.length){$('#er').textContent='請至少標記一句。';return}result()};
+}
+function result(){
+ const c=AU.c,all=sents(c),ids=Object.keys(c.errors);
+ const hits=ids.filter(e=>all.some(s=>s.e===e&&s.id in AU.flags)),fp=all.filter(s=>!s.e&&s.id in AU.flags);
+ const w=e=>c.errors[e].sev==='高'?2:1,tw=ids.reduce((a,e)=>a+w(e),0),hw=hits.reduce((a,e)=>a+w(e),0);
+ const hi=ids.filter(e=>c.errors[e].sev==='高'),hiHit=hi.filter(e=>hits.includes(e)).length;
+ const score=Math.max(0,Math.round(hw/tw*100)-fp.length*5),pass=score>=80&&hiHit===hi.length;
+ const o=rec[c.id];rec[c.id]={best:Math.max(o?o.best:0,score),n:(o?o.n:0)+1,pass:(o&&o.pass)||pass,hits:o&&o.best>score?o.hits:hits,
+  fb:all.filter(s=>s.id in AU.flags).map(s=>(s.e?'':'（誤判）')+s.t.slice(0,16)+'…→'+(AU.flags[s.id]||'未寫')),ck:[]};sv('w5-rec',rec);
+ const sOf=e=>all.find(s=>s.e===e);window.scrollTo(0,0);
+ app.innerHTML=`<h1>${esc(c.title)}｜結果</h1><div class="score">${score} 分</div>
+ <div class="kv"><b>抓到的錯</b><span>${hits.length} / ${ids.length}</span><b>高風險</b><span>${hiHit} / ${hi.length}</span><b>誤判</b><span>${fp.length}</span></div>
+ <div class="box ${pass?'ok':'no'}">${pass?'<b>通過。</b>高風險的錯都抓到了。':'<b>建議再練一次。</b>'+(hiHit<hi.length?'有高風險的錯沒抓到，這些錯會留在紀錄裡。':'再細心一點就能通過。')}</div>
+ <h2>逐項對照</h2>
+ ${ids.map(e=>{const x=c.errors[e],h=hits.includes(e),s=sOf(e);return`<div class="r ${h?'h':'m'}"><span class="chip ${x.sev==='高'?'hi':''}">${x.sev}風險</span> <span class="chip">${esc(SKILLS[x.sk][0])}</span> <span class="chip ${h?'ok':''}">${h?'抓到':'漏掉'}</span>
+  <p style="margin:6px 0 2px"><b>${esc(x.title)}</b></p><p class="small mute" style="margin:0">「${esc(s.t)}」</p>
+  <p class="small" style="margin:6px 0 0">${esc(x.why)}<br><b>修正：</b>${esc(x.fix)}</p>
+  ${h?`<p class="small" style="margin:6px 0 0"><b>你的回饋：</b>${esc(AU.flags[s.id]||'（未寫）')}</p>`:''}<p class="small say">小安當時的想法：「${esc(x.think)}」</p></div>`}).join('')}
+ ${fp.map(s=>`<div class="r"><span class="chip">誤判</span><p class="small" style="margin:6px 0 0">「${esc(s.t)}」這句其實沒有錯。</p></div>`).join('')}
+ <h2>回饋品質自評</h2><p class="small mute">回頭看你寫的回饋，勾選做到的項目。</p>
+ <div id="ck">${CHECK.map((t,i)=>`<button class="opt" data-k="${i}" aria-pressed="false">${esc(t)}</button>`).join('')}</div>
+ <h2>回頭看自己的報告</h2><p class="small">想一想：你最近寫的 SNAPPS 或課節計畫，有沒有和小安一樣的地方？下次繳交前，先用「${[...new Set(ids.map(e=>SKILLS[c.errors[e].sk][0]))].join('、')}」檢查一遍。</p>
+ <p class="small mute">計分：高風險 2 分、中風險 1 分換算成 100 分，每個誤判扣 5 分。通過：80 分以上且高風險全部抓到。</p>
+ <div class="nav"><button class="btn ghost" id="ag">再練一次</button><button class="btn" id="bk">回首頁</button></div>`;
+ const ck=new Set();
+ app.querySelectorAll('#ck .opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.k;ck.has(i)?ck.delete(i):ck.add(i);b.classList.toggle('on',ck.has(i));b.setAttribute('aria-pressed',ck.has(i));rec[c.id].ck=[...ck].map(i=>CHECK[i]);sv('w5-rec',rec)});
+ $('#ag').onclick=()=>start(c.id);$('#bk').onclick=home;
+}
+function copy(){
+ const st=skillStats(),L=['個別化督導抓錯練習｜'+new Date().toLocaleDateString('zh-TW')];
+ CASES.forEach((c,i)=>{const r=rec[c.id];L.push(`${i+1}. ${c.title}｜${r?`最高 ${r.best} 分（${r.n} 次）${r.pass?'通過':''}`:'未練習'}`);if(r){L.push('   回饋：'+r.fb.join('；'));if(r.ck.length)L.push('   自評：'+r.ck.join('、'))}});
+ L.push('能力：'+Object.entries(SKILLS).map(([k,s])=>`${s[0]} ${st[k].tried?st[k].hit+'/'+st[k].tried:'未練'}`).join('｜'));
+ const t=L.join('\n'),box=$('#cpbox');
+ const show=m=>{box.innerHTML=`<p class="small mute">${m}</p><pre>${esc(t)}</pre>`};
+ try{navigator.clipboard.writeText(t).then(()=>show('已複製，可以貼到 LINE 給督導。'),()=>show('請長按選取下面的文字複製。'))}catch(e){show('請長按選取下面的文字複製。')}
+}
+home();
+}
+</script>
+</body>
+</html>
