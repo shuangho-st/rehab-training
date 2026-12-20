@@ -1,0 +1,46 @@
+name: Notify learners of course updates
+
+# main 有課程資料夾變動時，通知「線上課程更新通知」程式寄信給學員。
+# 只送 commit 編號；改了哪些課程、寄給誰，都由 Apps Script 自己向 GitHub 查、看學員名單決定。
+# commit 訊息含 [不通知] 就不寄。
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'gas/**'
+      - 'st-portal/**'
+      - 'wish-survey/**'
+      - 'interview-booking/**'
+      - 'course-notify/**'
+      - 'tools/**'
+      - 'icons/**'
+      - 'roadmap/**'
+      - '.github/**'
+      - '*.md'
+      - '*.json'
+      - '*.js'
+      - 'index.html'
+      - 'manifest.webmanifest'
+
+concurrency: notify-learners
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: course-notify
+      - name: Send to Apps Script
+        run: |
+          id=$(cat course-notify/DEPLOYMENT_ID 2>/dev/null | tr -d '[:space:]' || true)
+          if [ -z "$id" ]; then echo "::notice::通知程式還沒部署，略過寄信"; exit 0; fi
+          body=$(jq -nc --arg sha "$GITHUB_SHA" --arg before "$BEFORE" '{sha:$sha,before:$before}')
+          res=$(curl -sSL -X POST -H 'Content-Type: text/plain;charset=utf-8' --data "$body" "https://script.google.com/macros/s/$id/exec" || true)
+          echo "$res"
+          echo "### 學員通知" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$res\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "$res" | grep -q '"ok":true' || echo "::warning::寄信程式回應異常：$res"
+        env:
+          BEFORE: ${{ github.event.before }}
