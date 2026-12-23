@@ -4,7 +4,9 @@ const D=[
  L:[
  {id:'a1',t:'氣切管的構造與種類',
   goal:'看懂病人身上的氣切管，知道各部分的功能。',
-  h:`<div class="tablewrap"><table>
+  h:`<video controls playsinline preload="metadata" poster="video/trach-intro.jpg" src="video/trach-intro.mp4" style="width:100%;border-radius:12px;margin:14px 0 4px;background:#0b1b23"></video>
+  <p class="small muted">3D 影片，2 分 30 秒，有旁白與字幕。示意模型，非特定廠牌、非等比例。</p>
+  <div class="tablewrap"><table>
   <tr><th>部分</th><th>功能</th></tr>
   <tr><td>外管</td><td>維持氣切口通暢</td></tr>
   <tr><td>內管</td><td>可取出清潔，避免痰液阻塞</td></tr>
