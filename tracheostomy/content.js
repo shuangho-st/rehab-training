@@ -1,8 +1,8 @@
 /* 氣切與說話瓣膜 — 課程內容 */
 const D=[
-{id:'a',name:'氣切基礎',desc:'氣切管的構造與種類、氣切對溝通與吞嚥的影響。',
+{id:'a',name:'氣切基礎',desc:'氣切管的構造、種類比較，以及氣切對溝通與吞嚥的影響。',
  L:[
- {id:'a1',t:'氣切管的構造與種類',
+ {id:'a1',t:'認識氣切管：構造與功能',
   goal:'看懂病人身上的氣切管，知道各部分的功能。',
   h:`<video controls playsinline preload="metadata" poster="video/trach-intro.jpg" src="video/trach-intro.mp4" style="width:100%;border-radius:12px;margin:14px 0 4px;background:#0b1b23"></video>
   <p class="small muted">3D 影片，2 分 30 秒，有旁白與字幕。示意模型，非特定廠牌、非等比例。</p>
@@ -17,6 +17,37 @@ const D=[
   <li>氣切管的尺寸會影響管子周圍的空間，太粗時氣流不易往上。</li></ul>`,
   tip:'進病房先看指示球：鼓起來代表氣囊有氣，這時絕對不能戴說話瓣膜。',
   quiz:[{q:'氣切管的指示球鼓起，代表什麼？',o:['氣囊已放氣','氣囊有氣','內管已取出','可以戴說話瓣膜'],a:1,e:'指示球反映氣囊的狀態，鼓起表示氣囊有氣。'}]},
+ {id:'a4',t:'不同種類氣切管的比較',
+  goal:'看到一支氣切管，能分辨它的種類，並說出對溝通、吞嚥和照顧的影響。',
+  h:`<video controls playsinline preload="metadata" poster="video/trach-types.jpg" src="video/trach-types.mp4" style="width:100%;border-radius:12px;margin:14px 0 4px;background:#0b1b23"></video>
+  <p class="small muted">3D 影片，約 2 分 20 秒，有旁白與字幕。示意模型，非特定廠牌、非等比例。</p>
+  <h3>先問四件事</h3>
+  <ol><li>有沒有<b>氣囊</b>？</li><li>有沒有<b>開窗</b>？</li><li>有沒有<b>內管</b>？</li><li>能不能戴<b>說話瓣膜</b>？</li></ol>
+  <h3>常見種類</h3>
+  <div class="tablewrap"><table>
+  <tr><th>種類</th><th>特點與適用</th><th>對溝通與吞嚥的影響</th></tr>
+  <tr><td style="white-space:nowrap">有氣囊</td><td>充氣後封住氣管；需要呼吸器，或需減少大量吸入時使用</td><td>充氣時無法發聲；不能防止吸入。放氣後，氣流才可能往上</td></tr>
+  <tr><td style="white-space:nowrap">無氣囊</td><td>管子旁邊有空間；不需要正壓通氣、能處理分泌物時使用</td><td>吐氣較容易往上經過聲帶；口水往下流時沒有氣囊阻擋</td></tr>
+  <tr><td style="white-space:nowrap">開窗</td><td>彎曲處有小洞；要配<b>有洞的內管</b>或取出內管，氣流才過得去</td><td>較容易發聲。洞的位置不對時可能長肉芽、增加氣流阻力，需要團隊定期檢查</td></tr>
+  <tr><td style="white-space:nowrap">單管</td><td>只有一層，管腔較大</td><td>痰塞住時沒有內管可以抽出</td></tr>
+  <tr><td style="white-space:nowrap">雙套管</td><td>外管加可取出的內管；阻塞時可馬上抽出內管</td><td>內管會占空間，管腔變小</td></tr></table></div>
+  <div class="box pitfall"><b>開窗管的安全：</b>抽痰或接呼吸器時，要換成<b>沒有洞的內管</b>。有開窗也一樣，戴說話瓣膜前氣囊要<b>完全放氣</b>。</div>
+  <h3>材質</h3>
+  <div class="tablewrap"><table>
+  <tr><th>材質</th><th>特點</th><th>注意</th></tr>
+  <tr><td>塑膠（PVC）</td><td>常見，遇體溫會變軟</td><td>更換時間依醫囑與院內規範</td></tr>
+  <tr><td>矽膠</td><td>比較柔軟</td><td>清潔與更換依產品說明</td></tr>
+  <tr><td>金屬</td><td>耐用，可高溫消毒</td><td>沒有氣囊，通常也沒有 15 mm 標準接頭，不能直接接呼吸器或說話瓣膜</td></tr></table></div>
+  <h3>要認得的特殊款式</h3>
+  <ul><li><b>泡棉氣囊</b>：放進氣管後會自己膨脹，<b>不可以戴說話瓣膜</b>。</li>
+  <li><b>氣囊上方抽吸管</b>：可抽出積在氣囊上方的分泌物。</li>
+  <li><b>緊貼管壁的水囊</b>：以無菌水充填，放掉後貼住管子，旁邊的空間較大，有利氣流往上。</li>
+  <li><b>可調式或加長型</b>：用於頸部較厚或氣管構造特殊的病人。</li></ul>
+  <p class="small muted">參考：Hess &amp; Altobelli, Respiratory Care 2014;59(6):956；Hess, Respiratory Care 2005;50(4):497；Passy-Muir 說話瓣膜使用禁忌（LITFL、Nationwide 使用流程）；St George’s 醫院氣切照護指引。</p>`,
+  tip:'廠牌之間的「幾號」不能直接互換。先看固定翼上的標示（內徑、外徑、有沒有氣囊或開窗），不確定就問醫師、護理師或呼吸治療師。',
+  quiz:[{q:'病人用的是泡棉氣囊的氣切管，想試戴說話瓣膜，你應該？',o:['抽掉氣囊的空氣後立刻戴上','不可以戴，與團隊討論是否更換管子','先戴 5 分鐘觀察','改在睡覺時戴'],a:1,e:'泡棉氣囊會自己膨脹，封住氣管。戴上瓣膜後病人吐不出氣，有生命危險。'},
+   {q:'開窗氣切管的病人要抽痰，內管應該用哪一種？',o:['有洞的內管','沒有洞的內管','不放內管','都可以'],a:1,e:'沒有洞的內管可以引導抽痰管往下，避免從小洞穿出去傷到氣管壁。'},
+   {q:'關於雙套管，下列何者正確？',o:['內管不能取出','內管會讓管腔變大','阻塞時可以馬上抽出內管','一定沒有氣囊'],a:2,e:'內管可以取出，阻塞時能快速恢復通暢；代價是管腔會變小一點。雙套管也可以有氣囊。'}]},
  {id:'a2',t:'氣切對溝通的影響',
   goal:'理解為什麼氣切病人無法發聲，以及早期的溝通方式。',
   h:`<ul><li>氣囊充氣時，吐氣由氣切口出去，不經過聲帶，所以無法發聲。</li>
