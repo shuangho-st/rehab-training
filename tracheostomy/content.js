@@ -43,10 +43,25 @@ const D=[
   <li><b>氣囊上方抽吸管</b>：可抽出積在氣囊上方的分泌物。</li>
   <li><b>緊貼管壁的水囊</b>：以無菌水充填，放掉後貼住管子，旁邊的空間較大，有利氣流往上。</li>
   <li><b>可調式或加長型</b>：用於頸部較厚或氣管構造特殊的病人。</li></ul>
-  <p class="small muted">參考：Hess &amp; Altobelli, Respiratory Care 2014;59(6):956；Hess, Respiratory Care 2005;50(4):497；Passy-Muir 說話瓣膜使用禁忌（LITFL、Nationwide 使用流程）；St George’s 醫院氣切照護指引。</p>`,
+  <h3>常見品牌</h3>
+  <div class="tablewrap"><table>
+  <tr><th>品牌</th><th>材質與款式</th><th>語言治療師要注意</th></tr>
+  <tr><td style="white-space:nowrap"><b>Shiley</b><br>雪莉（Medtronic）</td><td>塑膠，成人款多為雙套管。有氣囊、無氣囊、開窗、加長（XLT）、氣囊上方抽吸（Evac）</td><td>舊款要<b>放著內管</b>才有 15 mm 接頭，才能接呼吸器等裝置；新款 Flexible 的接頭在外管上</td></tr>
+  <tr><td style="white-space:nowrap"><b>Portex</b><br>（ICU Medical，<br>原 Smiths Medical）</td><td>塑膠，遇體溫變軟。Blue Line Ultra 可配內管；Suctionaid 有氣囊上方抽吸管</td><td>Suctionaid 多一條抽吸管，不要和氣囊的注氣管弄混</td></tr>
+  <tr><td style="white-space:nowrap"><b>Bivona</b><br>（ICU Medical）</td><td>矽膠，柔軟，多為單管。三種氣囊：Aire-Cuf（空氣）、TTS（水囊，放掉後緊貼管子）、Fome-Cuf（泡棉）</td><td>先分清楚是哪一種氣囊。<b>Fome-Cuf 不可以戴說話瓣膜</b></td></tr>
+  <tr><td style="white-space:nowrap"><b>Tracoe</b><br>（Atos Medical）</td><td>聚氨酯（PU）塑膠，雙套管。twist 系列有氣囊、開窗、氣囊上方抽吸等款式</td><td>開窗款附有洞和沒有洞的內管各一支，先確認現在放的是哪一支</td></tr>
+  <tr><td style="white-space:nowrap"><b>Jackson</b><br>（金屬管的通稱）</td><td>金屬，有內管，沒有氣囊</td><td>需要特殊轉接頭，才能接其他裝置</td></tr></table></div>
+  <h3>看懂固定翼上的代碼</h3>
+  <ul><li><b>Shiley Flexible，例如 6CN75R</b>：6 是舊尺寸號，C 是有氣囊（U 是沒有氣囊），75 是外管內徑 7.5 mm，R 是內管可重複使用。</li>
+  <li><b>Shiley 舊款</b>：DCT 有氣囊、拋棄式內管；DCFS 無氣囊、拋棄式內管；LPC 有氣囊；FEN 有氣囊、開窗；CFN 無氣囊、開窗。</li>
+  <li><b>Tracoe twist</b>：301 有氣囊；302 有氣囊、開窗；303 無氣囊；304 無氣囊、開窗；306 有氣囊、抽吸管。</li></ul>
+  <div class="box pitfall"><b>同樣是「6 號」，大小可能不同：</b>Shiley 舊款用 Jackson 尺寸，其他多數用內徑（mm）標示。比較時看<b>內徑和外徑</b>，不要只看號數。</div>
+  <p class="small muted">品牌只供辨識，不代表推薦。款式與代碼會更新，以產品標示、說明書和院內實際使用的品項為準。</p>
+  <p class="small muted">參考：Hess &amp; Altobelli, Respiratory Care 2014;59(6):956；Hess, Respiratory Care 2005;50(4):497；Passy-Muir 說話瓣膜使用禁忌（LITFL、Nationwide 使用流程）；St George’s 醫院氣切照護指引；Medtronic、ICU Medical、Atos Medical 產品資料；UC Davis Tracheostomy Tube Reference Guide；tracheostomyeducation.com。</p>`,
   tip:'廠牌之間的「幾號」不能直接互換。先看固定翼上的標示（內徑、外徑、有沒有氣囊或開窗），不確定就問醫師、護理師或呼吸治療師。',
   quiz:[{q:'病人用的是泡棉氣囊的氣切管，想試戴說話瓣膜，你應該？',o:['抽掉氣囊的空氣後立刻戴上','不可以戴，與團隊討論是否更換管子','先戴 5 分鐘觀察','改在睡覺時戴'],a:1,e:'泡棉氣囊會自己膨脹，封住氣管。戴上瓣膜後病人吐不出氣，有生命危險。'},
    {q:'開窗氣切管的病人要抽痰，內管應該用哪一種？',o:['有洞的內管','沒有洞的內管','不放內管','都可以'],a:1,e:'沒有洞的內管可以引導抽痰管往下，避免從小洞穿出去傷到氣管壁。'},
+   {q:'固定翼上寫著 Shiley「6CN75R」，代表什麼？',o:['沒有氣囊，外管內徑 6 mm','有氣囊，外管內徑 7.5 mm','有氣囊，開窗，內徑 6 mm','沒有氣囊，外徑 7.5 mm'],a:1,e:'C 是有氣囊，75 是外管內徑 7.5 mm，R 是內管可重複使用。6 是舊尺寸號，不是 6 mm。'},
    {q:'關於雙套管，下列何者正確？',o:['內管不能取出','內管會讓管腔變大','阻塞時可以馬上抽出內管','一定沒有氣囊'],a:2,e:'內管可以取出，阻塞時能快速恢復通暢；代價是管腔會變小一點。雙套管也可以有氣囊。'}]},
  {id:'a2',t:'氣切對溝通的影響',
   goal:'理解為什麼氣切病人無法發聲，以及早期的溝通方式。',
