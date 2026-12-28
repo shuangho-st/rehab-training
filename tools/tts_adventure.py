@@ -14,8 +14,13 @@ import base64, json, os, sys, urllib.request
 KEY = os.environ.get('GOOGLE_TTS_KEY') or sys.exit('請設定 GOOGLE_TTS_KEY')
 API = 'https://texttospeech.googleapis.com/v1/'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'adventure', 'audio')
-# 角色：b 小安、o 阿梟督導、d 鹿鹿老師、g 長大的我
-ROLE = {'b': ('F', 2.0, 1.0), 'o': ('M', -2.0, 0.95), 'd': ('F', -2.5, 0.92), 'g': ('F', 0.0, 0.97)}
+# 角色：b 小安、o 阿梟督導、d 鹿鹿老師、g 長大的我（聲音名稱、語速）
+# 2026-12-28 使用者選 Chirp3-HD（較自然；目前只有 cmn-CN，沒有 cmn-TW）
+LANG = 'cmn-CN'
+ROLE = {'b': ('cmn-CN-Chirp3-HD-Leda', 1.0), 'o': ('cmn-CN-Chirp3-HD-Orus', 0.95),
+        'd': ('cmn-CN-Chirp3-HD-Aoede', 0.93), 'g': ('cmn-CN-Chirp3-HD-Leda', 0.95)}
+# 感性、難過的台詞放慢
+SAD = ('中風', '說不出話', '紅字', '哭', '懷疑', '抖', '害怕', '睡不著', '離家', '平安符', '撐不住', '愣在')
 
 def call(path, body=None):
     req = urllib.request.Request(API + path + ('&' if '?' in path else '?') + 'key=' + KEY,
@@ -36,23 +41,25 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     idx_path = os.path.join(OUT, 'index.json')
     idx = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
-    by = pick_voices()
     keep = {}
     for ln in lines:
         k, f = ln['key'], ln['key'] + '.mp3'
         keep[k] = f
         if os.path.exists(os.path.join(OUT, f)):
             continue
-        g, pitch, rate = ROLE.get(ln['who'], ROLE['b'])
-        v = by[g][0]
+        name, rate = ROLE.get(ln['who'], ROLE['b'])
+        if any(w in ln['text'] for w in SAD):
+            rate = round(rate * 0.9, 2)
         cfg = {'audioEncoding': 'MP3', 'speakingRate': rate}
-        if 'Chirp' not in v['name']:
-            cfg['pitch'] = pitch  # Chirp3-HD 不支援 pitch
         r = call('text:synthesize', {'input': {'text': ln['text']},
-                                     'voice': {'languageCode': 'cmn-TW', 'name': v['name']}, 'audioConfig': cfg})
+                                     'voice': {'languageCode': LANG, 'name': name}, 'audioConfig': cfg})
+        v = {'name': name}
         open(os.path.join(OUT, f), 'wb').write(base64.b64decode(r['audioContent']))
         print(ln['who'], v['name'], ln['text'][:20])
     json.dump(keep, open(idx_path, 'w'), ensure_ascii=False, indent=0)
-    print('完成', len(keep), '句；用到的聲音：', by['F'][0]['name'], by['M'][0]['name'])
+    for f in os.listdir(OUT):
+        if f.endswith('.mp3') and f not in keep.values():
+            os.remove(os.path.join(OUT, f))
+    print('完成', len(keep), '句')
 
 main()
