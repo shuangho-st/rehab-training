@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小安的紀錄大冒險</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6c9a8">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小安冒險">
+<meta name="claude:search" content="可愛的破關找錯遊戲：玩家陪著穿白袍的兔子實習生小安（第一人稱故事），在阿梟督導與鹿鹿老師陪伴下檢查吞嚥評估、SNAPPS 與課節計畫，點出藏在紀錄裡的錯、選出正確修正，用愛心與星星闖過三個區域八個關卡。類似找碴遊戲、關卡地圖式的醫療教育遊戲。">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 可愛、輕快，但臨床內容認真
+   IDEA: 一張貼滿貼紙的冒險地圖＋一本待批改的紀錄本
+   PICTURE: 兔子實習生小安（白袍、聽診器）、阿梟督導（貓頭鷹）、鹿鹿老師（小鹿），在地圖與每一關陪玩
+   COLOUR and TYPE: 奶油薄荷底、珊瑚紅筆、蜜桃與天空藍點綴；Huninn 圓體標題，Noto Sans TC 內文
+   LAYOUT: 地圖頁直向關卡小路；關卡頁上方狀態列、小安對話、紀錄本；彈窗選修正 */
+:root{color-scheme:light dark;--bg:light-dark(#e9f6f0,#132420);--bg2:light-dark(#d4eee3,#1b3029);--paper:light-dark(#fffdf7,#1f2b28);--ink:light-dark(#2b2f3a,#eef2ee);--mute:light-dark(#6a7280,#a9b6b0);--line:light-dark(#e3dccb,#34433e);--red:light-dark(#ef5a5a,#ff8080);--redbg:light-dark(#ffe6e3,#43262a);--ok:light-dark(#2f9e74,#6fe0b2);--okbg:light-dark(#dcf5ea,#1b3a2f);--gold:#ffc23d;--peach:light-dark(#ffd8c2,#5a3a2c);--sky:light-dark(#cfe8ff,#24384d);--grey:light-dark(#c9ced6,#4a5350)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.r{font-family:"Huninn","Noto Sans TC",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 60px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{border:0;border-radius:999px;min-height:48px;padding:10px 22px;font-weight:700;background:var(--red);color:#fff;box-shadow:0 4px 0 light-dark(#c94545,#b85050)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 light-dark(#c94545,#b85050)}
+.btn.soft{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border-radius:28px;padding:18px 20px;box-shadow:0 6px 0 var(--line)}
+.hero h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:0 0 6px;font-weight:400}
+.hero p{margin:0;color:var(--mute)}
+.duo{display:flex;align-items:flex-end;gap:2px}
+.duo svg{display:block}
+.world{margin-top:26px}
+.world h2{font-weight:400;font-size:24px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.world h2 span{font-size:14px;color:var(--mute);font-family:"Noto Sans TC",sans-serif}
+.path{display:grid;gap:12px}
+.node{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--paper);border:0;border-radius:22px;padding:12px 16px;box-shadow:0 5px 0 var(--line);min-height:76px}
+.node:nth-child(2){margin-left:clamp(0px,6vw,48px)}.node:nth-child(3){margin-left:clamp(0px,12vw,96px)}
+.node[disabled]{opacity:.55;cursor:default}
+.path .node{width:auto}
+.badge{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:400 22px "Huninn",sans-serif;background:var(--peach)}
+.node.done .badge{background:var(--okbg);color:var(--ok)}
+.node[disabled] .badge{background:var(--grey)}
+.stars{color:var(--gold);letter-spacing:2px;font-size:18px;white-space:nowrap}.stars i{color:var(--grey);font-style:normal}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+.pill{background:var(--paper);border-radius:999px;padding:4px 12px;font-weight:700;box-shadow:0 3px 0 var(--line);white-space:nowrap}
+.hearts{color:var(--red);font-size:20px;letter-spacing:2px}.hearts i{color:var(--grey);font-style:normal}
+.talk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:end;margin:10px 0}
+.bubble{background:var(--paper);border-radius:20px 20px 20px 6px;padding:10px 14px;box-shadow:0 4px 0 var(--line);font-size:15.5px}
+.bubble b{font-family:"Huninn",sans-serif;font-weight:400;color:var(--red)}
+.book{background:var(--paper);border-radius:18px;padding:16px 16px 10px;box-shadow:0 6px 0 var(--line);background-image:repeating-linear-gradient(transparent 0 31px,light-dark(#f1ebdc,#2a3734) 31px 32px)}
+.bh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.bh b{font:400 19px "Huninn",sans-serif}
+.ref{font-size:14px;color:var(--mute);margin:0 0 6px}
+.sec{font:400 15px "Huninn",sans-serif;color:var(--ok);margin:12px 0 2px}
+.s{position:relative;display:block;width:100%;text-align:left;background:transparent;border:2px dashed transparent;border-radius:12px;padding:7px 10px;margin:2px 0;line-height:1.7;min-height:44px}
+.s:hover:not([disabled]){border-color:var(--line);background:light-dark(#fff8e8,#26332f)}
+.s.hit{border:2px solid var(--red);background:var(--redbg)}
+.s.hit::after{content:"抓到！";position:absolute;right:8px;top:-12px;background:var(--red);color:#fff;font:400 13px "Huninn",sans-serif;padding:1px 8px;border-radius:99px;transform:rotate(6deg);animation:pop .35s}
+.s.no{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--grey)}
+.s.show{border:2px dashed var(--gold);animation:glow 1s 2}
+.s.shake{animation:shake .4s}
+@keyframes pop{0%{transform:scale(0) rotate(6deg)}80%{transform:scale(1.2) rotate(6deg)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes glow{50%{background:light-dark(#fff1c4,#4a4020)}}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.hop{animation:hop .6s 2}
+.tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.tools .btn{flex:1}
+.modal{position:fixed;inset:0;background:rgba(20,30,28,.45);display:grid;place-items:end center;z-index:20;padding:12px}
+.sheet{width:min(560px,100%);background:var(--paper);border-radius:24px;padding:18px;max-height:88vh;overflow:auto;animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{font:400 21px "Huninn",sans-serif;margin:0 0 8px}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;margin:8px 0;min-height:48px}
+.opt:hover:not([disabled]){border-color:var(--line)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.wrong{border-color:var(--red);background:var(--redbg)}
+.note{font-size:14px;color:var(--mute)}
+.why{background:var(--bg);border-radius:14px;padding:10px 14px;margin-top:10px;font-size:15px}
+.end{text-align:center;background:var(--paper);border-radius:28px;padding:22px 18px;box-shadow:0 6px 0 var(--line);margin-top:14px}
+.end h2{font:400 32px "Huninn",sans-serif;margin:6px 0}
+.big{font-size:40px;color:var(--gold);letter-spacing:6px}.big i{color:var(--grey);font-style:normal}
+.list{text-align:left;margin:14px 0 0}
+.li{background:var(--bg);border-radius:14px;padding:10px 14px;margin:8px 0;font-size:15px}
+.foot{font-size:13px;color:var(--mute);margin-top:22px}
+/* 動畫 */
+.scr{animation:scrIn .35s ease-out}
+@keyframes scrIn{from{opacity:0;transform:translateY(14px)}}
+.bob{animation:bob 2.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-4px) scaleY(1.02)}}
+.eyes{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.scene{position:relative;height:120px;border-radius:24px;overflow:hidden;margin:4px 0 12px;box-shadow:0 5px 0 var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.wave{animation:wave 6s linear infinite}.wave2{animation:wave 9s linear infinite reverse}
+@keyframes wave{to{transform:translateX(-200px)}}
+.cloud{animation:cloud 30s linear infinite}
+@keyframes cloud{from{transform:translateX(-160px)}to{transform:translateX(900px)}}
+.fly{animation:fly 3s ease-in-out infinite}
+@keyframes fly{50%{transform:translate(6px,-8px);opacity:.3}}
+.sway{animation:sway 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{50%{transform:rotate(3deg)}}
+.windl{animation:wind 2.6s linear infinite}
+@keyframes wind{from{transform:translateX(-120px);opacity:0}30%{opacity:.8}to{transform:translateX(700px);opacity:0}}
+.here{display:flex;flex-direction:column;align-items:center;font:400 12px "Huninn",sans-serif;color:var(--red)}
+.node.cur{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 5px 0 var(--line),0 0 0 6px light-dark(rgba(239,90,90,.18),rgba(255,128,128,.2))}}
+.lockfog{position:absolute;inset:0;border-radius:22px;pointer-events:none;background:radial-gradient(circle at 20% 50%,rgba(255,255,255,.55),transparent 40%),radial-gradient(circle at 70% 40%,rgba(255,255,255,.45),transparent 45%);animation:fog 7s ease-in-out infinite alternate}
+.node{position:relative;transition:transform .15s}.node:not([disabled]):hover{transform:translateY(-2px)}
+.book{position:relative}
+.fogl{position:absolute;inset:0;border-radius:18px;pointer-events:none;background:radial-gradient(ellipse at 15% 30%,rgba(230,236,240,.95),transparent 45%),radial-gradient(ellipse at 80% 60%,rgba(230,236,240,.9),transparent 50%),radial-gradient(ellipse at 40% 90%,rgba(230,236,240,.9),transparent 45%);transition:opacity .8s;animation:fog 8s ease-in-out infinite alternate;mix-blend-mode:normal}
+@keyframes fog{to{background-position:30px -10px,-30px 10px,20px 0;transform:translateX(8px)}}
+.ring{position:absolute;inset:-4px -6px;pointer-events:none;overflow:visible}
+.ring ellipse{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-dasharray:1000;stroke-dashoffset:0}
+.ring.new ellipse{animation:draw .6s ease-out}
+@keyframes draw{from{stroke-dashoffset:1000}}
+.fx{position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:50;animation:burst .8s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.coinfly{position:fixed;z-index:51;font-size:24px;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s}
+.heartbreak{position:fixed;z-index:51;font-size:30px;color:var(--red);pointer-events:none;animation:hb 1s ease-in forwards}
+@keyframes hb{30%{transform:scale(1.4)}100%{transform:translateY(80px) rotate(30deg);opacity:0}}
+.shakeall{animation:shake .35s}
+.conf{position:fixed;top:-20px;width:9px;height:14px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+.big .st{display:inline-block;animation:starIn .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes starIn{from{transform:scale(0) rotate(-90deg)}}
+.badgein{display:inline-block;font-size:64px;animation:badge 1s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes badge{from{transform:scale(0) rotateY(540deg)}}
+.chars>*{animation:slideIn .45s ease-out both}.chars>*:nth-child(2){animation-delay:.12s}
+@keyframes slideIn{from{opacity:0;transform:translateY(20px)}}
+.caret::after{content:"▍";animation:blink2 .8s steps(1) infinite;color:var(--red)}
+@keyframes blink2{50%{opacity:0}}
+.coinpill.bump,.hearts.bump{animation:bump .4s}
+@keyframes bump{50%{transform:scale(1.25)}}
+.steam{animation:steam 2.4s ease-in-out infinite}@keyframes steam{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.vn{position:relative;margin-top:6px;border-radius:24px;overflow:hidden;min-height:min(86vh,720px);background:#f6efe2 center/cover no-repeat;box-shadow:0 6px 0 var(--line);display:flex;flex-direction:column;justify-content:flex-end}
+.vn::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,250,240,0) 45%,rgba(255,250,240,.35));pointer-events:none}
+.vnt{position:absolute;top:12px;left:14px;margin:0;z-index:3;background:rgba(255,252,245,.85);padding:4px 12px;border-radius:999px;font-size:14px;color:var(--ink)}
+.vnb{position:absolute;top:44px;left:0;right:0;z-index:3;text-align:center}
+.vnf{position:relative;display:flex;justify-content:center;align-items:flex-end;height:min(50vh,400px);margin-bottom:-18px}
+.vnc{height:100%;width:auto;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}
+.vnc.side{height:62%;opacity:.95}.vnc.l{margin-right:-18px}.vnc.r{margin-left:-18px}
+.vntag{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);background:#2f9e74;color:#fff;padding:3px 12px;border-radius:999px;font-size:14px;white-space:nowrap}
+.vnd{position:relative;z-index:2;margin:0 10px 10px;background:rgba(255,252,245,.94);border-radius:18px;padding:14px 16px 10px;box-shadow:0 4px 0 rgba(0,0,0,.08);text-align:left}
+.vnn{position:absolute;top:-14px;left:14px;background:var(--red,#ef5a5a);color:#fff;padding:3px 12px;border-radius:999px;font-size:15px;font-weight:700}
+#tw{font-size:17px;line-height:1.7;min-height:5.1em;margin-top:6px}
+.vnbar{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.vnbar .btn{min-height:44px;padding:6px 18px}
+.sc-in{animation:scin 1s ease both}@keyframes scin{from{filter:brightness(1.6) blur(6px)}to{filter:none}}
+.f-in .vnc{animation:fin .6s ease both}.sc-in .f-in .vnc{animation-delay:.5s}@keyframes fin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.d-in{animation:din .5s .85s ease both}@keyframes din{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}.duo{justify-content:center}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><h1 class="r">小安的紀錄大冒險</h1></main>
+<script>
+{
+const WORLDS=[{"name":"床邊吞嚥小島","stages":[{"id":"au1","title":"床邊吞嚥評估｜左側中風第 5 天","type":"床邊吞嚥評估","ref":"王先生（虛構），72 歲，左側中大腦動脈梗塞後第 5 天，右側偏癱、表達性失語，目前鼻胃管灌食。","intro":"督導好！這是我第一次自己做床邊吞嚥評估，報告寫好了，麻煩幫我看一下～我覺得他應該可以開始吃了！","secs":[["主觀",[{"t":"病人自述吞嚥沒有困難，想要拔鼻胃管，因此判斷病人吞嚥功能主觀上良好。","e":"e1"},{"t":"家屬表示病人中風前飲食正常，無吞嚥困難病史。"}]],["評估過程",[{"t":"評估時病人呈嗜睡狀態，叫醒後即直接進行 90 c.c. 連續喝水測試。","e":"e2"},{"t":"口腔機轉檢查：右側鼻唇溝變淺，伸舌偏右，口腔內有少量唾液堆積。"},{"t":"喝水過程中病人未出現咳嗽，因此判定無吸入。","e":"e3"},{"t":"喝水後嗓音呈濕潤音（wet voice），屬中風後正常現象，不需處理。","e":"e4"},{"t":"血氧由 96% 降至 92%，應為測量誤差，無臨床意義。","e":"e5"},{"t":"評估前病人採床頭抬高 60 度坐姿，已確認口腔清潔。"}]],["建議",[{"t":"建議即日起移除鼻胃管，改為一般飲食與稀液體。","e":"e6"},{"t":"目前無需安排吞嚥攝影（VFSS）或內視鏡（FEES）等儀器檢查。","e":"e7"},{"t":"已向家屬說明餵食時需讓病人坐直，並於餐後維持坐姿 30 分鐘。"}]]],"errors":{"e1":{"sev":"高","title":"以失語症病人的自述作為主要判斷依據","why":"表達性失語且可能有病識感不足，自述不可靠；吞嚥功能須以客觀評估判斷。","fix":"記錄自述即可，判斷改以臨床檢查與觀察為主。","think":"他一直說想拔管，我覺得要尊重病人的感受。"},"e2":{"sev":"高","title":"意識不清時直接做大量喝水測試","why":"嗜睡是吸入高風險；且未先做口腔機轉與少量試吞就進行大量喝水，順序錯誤。","fix":"先確認清醒度與配合度，不足則暫停評估；由少量、較濃稠開始逐步增加。","think":"叫醒他之後感覺還可以，想說趁他醒著趕快做。"},"e3":{"sev":"高","title":"「沒咳嗽＝沒吸入」","why":"中風病人常見靜默吸入（silent aspiration），無咳嗽不能排除吸入。","fix":"綜合濕音、血氧、呼吸變化等徵象判斷，必要時以儀器檢查確認。","think":"課本說吸入會咳嗽，他都沒咳，我就以為沒問題。"},"e4":{"sev":"高","title":"把濕潤嗓音當成正常","why":"吞嚥後濕音是喉部滲入或吸入的警訊。","fix":"出現濕音應停止測試、請病人清喉，並列為異常發現。","think":"很多中風病人聲音都怪怪的，我以為是中風本身造成的。"},"e5":{"sev":"中","title":"忽略血氧下降","why":"吞嚥後血氧明顯下降常被視為可能吸入的警訊，不可直接歸因測量誤差。","fix":"重新確認並記錄，列為異常發現納入判斷。","think":"血氧夾一直滑掉，我想說應該是夾子的問題。"},"e6":{"sev":"高","title":"建議與評估結果矛盾","why":"已有多項吸入警訊，卻建議一般飲食與稀液體，病人安全風險高。","fix":"暫維持鼻胃管或僅限治療性進食，質地由濃稠開始，並與醫師討論。","think":"家屬很希望他可以吃，我想說先試試看。"},"e7":{"sev":"中","title":"未建議儀器檢查","why":"臨床有吸入徵象、且懷疑靜默吸入時，應建議 VFSS／FEES 確認。","fix":"建議安排 VFSS 或 FEES，再決定進食計畫。","think":"我覺得床邊評估已經很清楚了，不想讓他多做檢查。"}}},{"id":"au2","title":"床邊吞嚥評估｜巴金森氏症、吸入性肺炎後","type":"床邊吞嚥評估","ref":"李女士（虛構），85 歲，巴金森氏症 10 年，因吸入性肺炎住院第 4 天，目前經口進食流質，會診評估飲食。","intro":"督導，這床阿嬤我評完了！她其實吃得還不錯，我有寫一些建議，你看看～","secs":[["病歷與主觀",[{"t":"家屬表示近一個月每餐進食時間延長到 50 分鐘以上，體重下降約 3 公斤。"},{"t":"今晨體溫 38.5°C，需鼻導管氧氣 3 L，仍依會診時間直接進行試餵。","e":"p1"}]],["評估過程",[{"t":"病人剛服用的 levodopa 藥效已過，動作較慢，此時表現可代表她最佳的吞嚥功能。","e":"p2"},{"t":"假牙配戴穩固，舌苔厚，已請護理師加強口腔清潔。"},{"t":"試餵第一口即以杯子給予 20 c.c. 稀液體。","e":"p3"},{"t":"吞嚥後約 1 分鐘出現延遲咳嗽，判斷為病人平常就有的咳嗽，與吞嚥無關。","e":"p4"}]],["建議",[{"t":"建議改用吸管喝稀液體，以增加每日飲水量。","e":"p5"},{"t":"建議追蹤體重與進食量，並轉介營養師。"},{"t":"建議與神經科討論服藥時間，讓用餐盡量落在藥效期間。"}]]],"errors":{"p1":{"sev":"高","title":"病人不穩定仍直接試餵","why":"發燒、需氧氣增加代表肺炎仍在進行，試餵前應確認醫療狀況穩定並與團隊討論。","fix":"先與醫師、護理師確認是否適合評估；不穩定時延後，先做口腔照護與非進食評估。","think":"會診單上寫今天要評，我怕拖到時間。"},"p2":{"sev":"中","title":"在藥效過後評估，誤判為最佳表現","why":"巴金森氏症的吞嚥功能隨藥效起伏，藥效過後（off）通常表現較差，不代表最佳功能。","fix":"記錄服藥時間；盡量在藥效期間（on）評估，必要時兩個時段比較。","think":"我以為她平常都是這樣，什麼時候評都一樣。"},"p3":{"sev":"中","title":"第一口就給大量稀液體","why":"試餵應由少量開始、逐步增加，第一口就大口稀液體風險高。","fix":"由少量（如 1–3 c.c.）、合適的質地開始，觀察後再逐步增加量與調整質地。","think":"她說她渴，我想說讓她喝多一點。"},"p4":{"sev":"高","title":"把延遲咳嗽當成無關","why":"吞嚥後延遲咳嗽可能代表殘留物吸入，是重要警訊。","fix":"記錄為異常發現，停止或調整試餵，並納入建議與後續儀器檢查考量。","think":"家屬說她本來就常咳嗽，我就以為是一樣的。"},"p5":{"sev":"高","title":"建議用吸管喝稀液體","why":"已有吸入徵象，吸管會讓液體量與流速更難控制，可能增加吸入風險。","fix":"先依評估結果調整液體質地與一口量，用杯子或湯匙小口，並衛教家屬。","think":"我想說吸管比較方便，阿嬤也可以多喝一點水。"}}},{"id":"au3","title":"床邊吞嚥評估｜腦幹中風、氣切","type":"床邊吞嚥評估","ref":"張先生（虛構），65 歲，腦幹梗塞後第 3 週，使用有氣囊氣切管，清醒可遵從指令，目前鼻胃管灌食。","intro":"督導，氣切病人我第一次評，有點緊張，但我覺得我都有照步驟做！","secs":[["評估前",[{"t":"病人清醒，可遵從簡單指令；目前使用 8 號有氣囊氣切管，氧氣 FiO2 28%。"},{"t":"評估前自行將氣囊完全放氣，放氣前沒有先抽吸口腔與氣囊上方的分泌物。","e":"t1"},{"t":"觀察到病人自發性吞嚥唾液的頻率低，口腔內有唾液堆積。"}]],["評估過程",[{"t":"在氣囊仍充氣的狀態下戴上說話瓣膜，請病人練習發聲。","e":"t2"},{"t":"病人咽反射消失，因此判定無法由口進食。","e":"t3"},{"t":"在氣囊充氣下進行藍染測試，氣切口未見藍色分泌物，判定沒有吸入。","e":"t4"}]],["建議",[{"t":"因病人有氣切，建議永久不要由口進食。","e":"t5"},{"t":"建議安排內視鏡吞嚥檢查（FEES），評估分泌物處理與吞嚥功能。"}]]],"errors":{"t1":{"sev":"高","title":"氣囊放氣前未抽吸、未與團隊確認","why":"氣囊上方堆積的分泌物會在放氣時流入氣道；放氣應依院內流程與呼吸治療師、護理師合作。","fix":"先與團隊確認，放氣前抽吸口腔與氣囊上方分泌物，放氣中監測血氧與呼吸。","think":"學長說評估要先放氣，我就照做了。"},"t2":{"sev":"高","title":"氣囊充氣時戴說話瓣膜","why":"說話瓣膜只讓空氣吸入、不讓空氣從氣切管呼出；氣囊充氣時病人無法呼氣，可能窒息。","fix":"戴說話瓣膜前氣囊必須完全放氣，並確認上呼吸道通暢、病人可耐受。","think":"我想說先讓他試發聲，等一下再放氣。"},"t3":{"sev":"中","title":"以咽反射判斷能否由口進食","why":"咽反射有無與吞嚥安全性沒有可靠的對應關係，許多正常人也沒有咽反射。","fix":"以完整的臨床吞嚥評估與儀器檢查判斷，不以咽反射作依據。","think":"我記得以前學的檢查有咽反射，沒有反射就很危險。"},"t4":{"sev":"中","title":"藍染測試陰性就判定沒有吸入","why":"藍染測試敏感度有限，陰性結果不能排除吸入，尤其少量吸入。","fix":"陰性結果只作參考，仍需配合臨床徵象與儀器檢查判斷。","think":"沒看到藍色，我以為就代表沒問題。"},"t5":{"sev":"中","title":"把氣切當成永遠不能吃的理由","why":"氣切本身不是由口進食的絕對禁忌，許多氣切病人經評估後可安全進食。","fix":"依吞嚥功能與分泌物處理能力決定，並設定再評估時間。","think":"氣切看起來很嚴重，我覺得還是不要冒險比較好。"}}}]},{"name":"治療紀錄森林","stages":[{"id":"w1","title":"吞嚥｜水嗆咳後還能不能練喝水","type":"SNAPPS","ref":"楊先生（虛構），52 歲，右側基底核出血術後第 9 天，鼻胃管灌食，清醒可遵從指令。","intro":"督導，我照你教的流程評了，他稠的都沒嗆，我覺得可以讓他自己練喝水！","secs":[["S／N",[{"t":"口腔機轉：左側唇下垂，舌上抬及前伸阻力欠佳，軟顎對稱。"},{"t":"IDDSI 3 液體 1、2、3 c.c. 各兩口，均未出現嗆咳、濕嗓音或清喉嚨。"},{"t":"IDDSI 0 水 2 c.c. 出現吞嚥中嗆咳，咳嗽力量尚可。"},{"t":"使用用力吞嚥搭配低頭後喝水未再嗆咳，表示已無吸入。","e":"a"}]],["A／P",[{"t":"因稠液各口都安全，判斷稀液體也可以開始練習。","e":"b"},{"t":"建議家屬在病房用滴管讓個案自行練習喝水，每天 3 次。","e":"c"},{"t":"G：個案能正確執行用力吞嚥，達成率 80%。O：本次練習 1 次，成功。","e":"d"},{"t":"P：同 G。","e":"e"}]]],"errors":{"a":{"sev":"高","title":"用了策略不嗆咳＝沒有吸入","why":"無咳嗽不能排除靜默吸入；策略是否有效需要更多徵象或儀器檢查確認。","fix":"記錄濕嗓音、清喉嚨、呼吸與血氧等多項徵象，必要時建議 VFSS／FEES。","think":"他用了策略就沒嗆了，我覺得策略有效。"},"b":{"sev":"高","title":"用稠液的結果推論稀液也安全","why":"稀液已出現嗆咳，稠液安全不能推到稀液；結論和證據相反。","fix":"目前液體維持 IDDSI 3；稀液只在治療師監督下、配合已驗證的策略做治療性練習。","think":"我想說他稠的表現很好，應該可以往上加。"},"c":{"sev":"高","title":"讓家屬在病房自行練稀液體","why":"策略效果還沒確認，無人監督下練習稀液風險高。","fix":"稀液練習先限治療課中；家屬衛教以質地、姿勢、一口量與觀察徵象為主。","think":"家屬很想幫忙，我想說給他們一個可以做的事。"},"d":{"sev":"中","title":"G 寫達成率、O 只寫 1 次","why":"G 和 O 的度量不一致，1 次無法算 80%。","fix":"例如 G「在口語提示下，以 IDDSI 3 液體執行用力吞嚥 10 次，正確 8 次以上」，O 寫實際分子分母。","think":"我想說有寫百分比比較專業。"},"e":{"sev":"中","title":"P 只寫「同 G」","why":"P 要依今天的表現寫下次要維持或調整什麼。","fix":"寫出下次的策略、質地、提示方式，以及調整的理由。","think":"目標還沒達到，我想說就照原本的。"}}},{"id":"w2","title":"吞嚥｜意識不佳、氣切病人的口腔刺激","type":"SNAPPS","ref":"周先生（虛構），35 歲，腦出血合併水腦症多次手術後，氣切、鼻胃管，叫得醒但無法維持清醒。","intro":"督導，這床我做冰酸刺激，有誘發到幾次吞嚥，我想說可以開始試吃了。","secs":[["S／N",[{"t":"治療前床頭抬高 45 度，先完成口腔清潔。"},{"t":"右側臉頰與舌部張力偏高，以畫圈方式做面部按摩。"},{"t":"冰酸棉棒刺激前咽門弓 10 次，誘發吞嚥 4 次。"},{"t":"刺激過程中氣切口分泌物增加，未暫停，繼續完成 10 次刺激。","e":"a"}]],["A／P",[{"t":"肌張力偏高，需等張力下降後才能開始吞嚥相關介入。","e":"b"},{"t":"因有誘發到吞嚥，下次以 IDDSI 4 小量試餵觀察反應。","e":"c"},{"t":"P：定期進行面部按摩與冰酸刺激，促進吞嚥反應。","e":"d"},{"t":"下次記錄刺激前後的血氧、呼吸與分泌物變化。"}]]],"errors":{"a":{"sev":"高","title":"分泌物增加仍繼續刺激","why":"分泌物增加可能代表無法處理口咽分泌物、有吸入風險。","fix":"暫停、請護理師協助抽痰，觀察血氧與呼吸，穩定後再決定是否繼續。","think":"我想說做完 10 次比較完整。"},"b":{"sev":"中","title":"把「等張力下降」當成介入的前提","why":"口腔照護、感覺刺激、擺位與分泌物管理現在就能做，不必等。","fix":"寫出現階段可做的介入，並設定再評估的時間點與條件。","think":"我以為張力高的時候做什麼都沒用。"},"c":{"sev":"高","title":"意識不佳就準備試餵","why":"無法維持清醒是由口進食的主要禁忌；誘發到吞嚥不等於能安全進食。","fix":"先以清醒度、分泌物處理、自發吞嚥頻率作為試餵前的條件。","think":"有吞下去，我覺得可以往前一步了。"},"d":{"sev":"中","title":"P 沒有可測量的目標","why":"「定期」「促進」無法判斷有沒有進步。","fix":"例如「冰酸刺激 10 次，誘發吞嚥 6 次以上，且刺激後 5 分鐘內出現自發吞嚥」。","think":"他狀況很差，我不知道目標要怎麼訂。"}}},{"id":"w5","title":"吞嚥運動｜高齡、急性咽炎","type":"課節計畫","ref":"葉先生（虛構），88 歲，急性咽炎後吞嚥疼痛與吞嚥困難，由口進食軟質，無神經疾病史。","intro":"督導，我排了三個最常用的吞嚥運動，回家作業也寫好了！","secs":[["目標與教材",[{"t":"選擇 Masako、CTAR、舌根運動，因為這三項是最常用的吞嚥運動。","e":"a"},{"t":"目標：個案能完成舌根運動至少 1 組。","e":"b"}]],["程序",[{"t":"Masako：舌尖輕咬住後吞嚥，熟練後改成含一口布丁做同樣動作。","e":"c"},{"t":"個案表示吞嚥時喉嚨痛，仍依計畫完成全部阻力運動。","e":"d"},{"t":"每項運動先示範，再請個案做一次確認動作正確。"},{"t":"回家作業：請個案示範一次三項運動，確認可以自己做。"}]]],"errors":{"a":{"sev":"中","title":"選運動的理由是「最常用」","why":"運動要對應評估發現的問題（如舌根後縮不足、喉部上抬不足），而且要先想病因。","fix":"寫出每項運動對應的問題；急性咽炎的吞嚥困難多為暫時，先與醫師確認治療與再評估時間。","think":"我想說常用的應該比較有效。"},"b":{"sev":"中","title":"「1 組」沒有定義","why":"看不出一組幾下、維持幾秒、需要什麼提示。","fix":"例如「示範下，舌根後縮維持 5 秒 × 10 下，動作正確 8 下以上」。","think":"我以為大家都知道一組是多少。"},"c":{"sev":"高","title":"Masako 加上食物","why":"Masako 只用口水練習；含食物做會增加吸入風險。","fix":"只用口水練習，並說明不可搭配食物或液體。","think":"我想說跟真的吃東西結合比較實用。"},"d":{"sev":"中","title":"喉嚨痛仍照計畫做完","why":"疼痛時做阻力運動可能加重不適、降低配合，也要回頭想病因。","fix":"降低強度或暫停，記錄疼痛程度並回報醫師。","think":"我怕沒做完就沒效果。"}}}]},{"name":"溝通嗓音山丘","stages":[{"id":"w3","title":"失語症｜詞彙提取策略課","type":"課節計畫","ref":"洪先生（虛構），63 歲，左側中大腦動脈梗塞後 4 個月，表達困難明顯、聽理解尚可。","intro":"督導，這是我下週的課節計畫，我有把提示階層寫得很詳細！","secs":[["基本資料",[{"t":"醫學診斷：Left MCA infarction。語言病理診斷：Aphasia。","e":"a"},{"t":"教材：日常用品圖卡。","e":"b"}]],["目標與程序",[{"t":"目標：出現詞彙提取困難時，個案能自行運用策略，達成率 80%。","e":"c"},{"t":"程序：出現提取困難時，治療師指向策略單提示個案選擇策略。"},{"t":"提示階層：字數提示 → 尾字提示 → 首字提示 → 二選一 → 仿說。"},{"t":"若連續說出同一個錯誤詞彙，請個案重複唸到說對為止。","e":"d"}]],["備註",[{"t":"暖身時個案無法口語說出今天日期與星期，評估為定向感欠佳。","e":"e"},{"t":"練習時把提取困難與成功次數寫在紙上給個案看。"}]]],"errors":{"a":{"sev":"中","title":"語言病理診斷沒寫類型","why":"只寫 Aphasia，無法支持策略選擇與預後判斷。","fix":"依評估寫出類型（如非流暢型）與主要症狀。","think":"我不太確定他是哪一型，就先寫大分類。"},"b":{"sev":"中","title":"程序用到策略單，教材沒列","why":"教材要包含程序中用到的所有工具，別人才能照著做。","fix":"教材加上策略單與紀錄紙。","think":"策略單每次都會帶，我就忘了寫。"},"c":{"sev":"高","title":"目標寫「自行」，程序卻有提示","why":"有治療師提示就不是自行，目標和程序互相矛盾。","fix":"改為「在視覺提示（指策略單）下，個案能選擇並運用策略，10 次中 8 次」，之後再撤除提示。","think":"我想說最終目標就是他能自己用。"},"d":{"sev":"中","title":"固持時要求重複唸到對","why":"固持時反覆練習錯誤詞彙會加強錯誤、增加挫折。","fix":"暫停、轉換話題或休息，再回到新的題目。","think":"我想說多練幾次就會改過來。"},"e":{"sev":"高","title":"把「說不出」推論成定向感差","why":"表達性失語的個案可能知道日期但說不出來，證據不足以判斷定向感。","fix":"改用不需口說的方式確認（指月曆、選擇題），再下結論。","think":"他答不出來，我就記成定向感不好。"}}},{"id":"w4","title":"右腦中風｜呼吸與發聲課","type":"課節計畫","ref":"邱先生（虛構），66 歲，右側中大腦動脈梗塞，左側偏癱、左側忽視，注意力與記憶力較差，氣切已封管。","intro":"督導，上次他腹式呼吸做不太起來，這次我想讓他多練幾次！","secs":[["基本資料",[{"t":"診斷：Right MCA infarction。","e":"a"},{"t":"上次課節個案以胸式呼吸為主，未能正確做出一次腹式呼吸。"}]],["目標與程序",[{"t":"目標：個案能正確執行腹式呼吸，連續 10 次。","e":"b"},{"t":"一開始先完整說明腹式呼吸的五個步驟，再請個案一次做完。","e":"c"},{"t":"吹水練習時，請個案用最大力氣把水吹到最大聲。","e":"d"},{"t":"說明後問個案「聽懂了嗎？」，個案點頭即開始練習。","e":"e"},{"t":"教材放在個案右側或正前方，說話時站在個案右前方。"}]]],"errors":{"a":{"sev":"中","title":"只有醫學診斷，沒有語言病理診斷","why":"課節目標要對應語言病理問題（如吶吃、嗓音問題），才看得出為何練呼吸。","fix":"補上語言病理診斷與主要症狀。","think":"我以為寫中風就夠了。"},"b":{"sev":"中","title":"目標跳太大","why":"上次一次都做不到，直接要連續 10 次，容易失敗、挫折。","fix":"先分級，例如「手放腹部、觸覺提示下，吐氣時腹部內收 5 次中 3 次」。","think":"我想說多練就會。"},"c":{"sev":"中","title":"一次給完整五步驟","why":"注意力與記憶力差的個案無法記住長指令。","fix":"一次一個步驟、示範加觸覺提示，做對再加下一步。","think":"我怕講不完整他會做錯。"},"d":{"sev":"中","title":"吹水用最大力氣","why":"半阻塞聲道練習的目的是輕鬆、省力發聲，用力反而增加喉部緊繃。","fix":"以舒適音量、穩定氣流練習，觀察是否放鬆。","think":"我以為越大聲代表越有力。"},"e":{"sev":"中","title":"點頭就算理解","why":"認知受影響的個案常會點頭，但不一定理解。","fix":"請個案用自己的話說或做一次給你看（teach-back）。","think":"他有點頭，我就以為懂了。"}}}]}];
+const app=document.getElementById('app');
+new MutationObserver(()=>{const f=app.firstElementChild;if(f&&!f.classList.contains('bar')){app.classList.remove('scr');void app.offsetWidth;app.classList.add('scr')}}).observe(app,{childList:true});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let prog=ld('anq-prog',{}),seen=ld('anq-seen',{}),G=null;
+const STORY={
+ prologue:{title:'序章｜紅字的早晨',bg:'dorm',lines:[
+  ['b','我叫小安，語言治療系四年級。高三那年阿嬤中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
+  ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有阿嬤塞的平安符，還有一本全新的紀錄本。'],
+  ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。霧裡都是我寫的「我以為」「應該沒關係」「課本好像是這樣寫」。'],
+  ['o','我是阿梟，接下來這段時間是你的督導。紅字不是否定你，是地圖。我們一起把霧找出來。'],
+  ['d','我是鹿鹿老師，負責生活輔導。累了、難過了，或只是想找人說說話，隨時來找我，不用有理由。'],
+  ['b','三個區域、八道關卡。我不知道自己做不做得到，但我想成為一個獨立、堅強、有專業的治療師。好，出發吧！']]},
+ worlds:[
+  {badge:'安全之盾',icon:'🛡️',bg:'island',intro:[
+    ['b','床邊吞嚥小島總是起霧。第一次站在病床邊，監視器嗶嗶響，我拿著湯匙的手一直抖。'],
+    ['b','病人喝了一口水，沒有咳。我心裡鬆了一口氣，在紀錄上寫：「無嗆咳，吞嚥安全」。'],
+    ['b','後來我才知道，這片霧有個名字，叫「沒咳嗽就沒事」。我最怕的不是不會，是判斷錯了，卻不敢說「我不確定」。'],
+    ['o','安全永遠比進度重要。看不清楚，就停下來確認。說「我不確定」，也是一種勇敢。']],
+   clear:[
+    ['b','走出小島那天，我第一次在病房裡開口：「我想再確認一下。」聲音很小，但我說出來了。'],
+    ['b','原來停下來、找證據、問人，不是膽小。'],
+    ['o','這是專業。小安，「安全之盾」是你的了。']]},
+  {badge:'清晰羅盤',icon:'🧭',bg:'forest',intro:[
+    ['b','進到治療紀錄森林，報告一份接一份。晚上十一點，我還在宿舍改第三版的目標。'],
+    ['b','阿梟督導在旁邊畫了一個問號：「80% 是怎麼算的？」我盯著那行字，說不出來。'],
+    ['b','森林的路好多。我發現自己最容易迷路的，是寫不清楚的目標，和說不出理由的決定。'],
+    ['o','目標就是指南針。寫得出怎麼量，才知道自己有沒有往前走。']],
+   clear:[
+    ['b','現在寫每一個目標前，我都會先問自己：「這要怎麼量？」'],
+    ['b','長期目標、短期目標、每節計畫，我學會用同一把尺；每個決定，我都說得出為什麼。'],
+    ['o','迷路的時候，你已經知道怎麼找方向了。「清晰羅盤」給你。']]},
+  {badge:'同理之耳',icon:'👂',bg:'hills',intro:[
+    ['b','溝通嗓音山丘的風很大。那天的阿伯一直點頭說「好、好」，可是一做就做不出來。'],
+    ['b','他突然把杯子推開，大聲說「不要做了」。我愣在那裡，什麼都說不出口。'],
+    ['b','午休時我躲在休息室哭了。我開始懷疑，我是不是不適合當治療師。','breakroom'],
+    ['d','先喝杯熱茶。哭完了，我們再慢慢說。會難過，是因為你很在乎他。','breakroom'],
+    ['o','調整不是退步。看見眼前這個人，再決定下一步要怎麼走。']],
+   clear:[
+    ['b','後來我學會說慢一點、一次只給一個步驟，再請他做給我看，確認他真的懂。'],
+    ['b','也學會在撐不住的時候，去鹿鹿老師那裡坐一下。接住病人之前，要先接住自己。'],
+    ['o','你聽見的，不只是話，還有話背後的人。「同理之耳」是你的了。']]}],
+ ending:{title:'終章｜語言治療師 小安',bg:'ending',mood:'happy',grown:true,btn:'完成冒險',badge:'🎓',lines:[
+  ['b','霧散了。我翻開紀錄本，這一次不用等紅字，我自己先檢查了一遍。'],
+  ['b','被改過的地方，變成了我的提醒；哭過的那天，變成了撐下去的力氣。'],
+  ['o','小安，這個名牌是你的了：「語言治療師 小安」。'],
+  ['d','我們一直都在。以後換你，去陪下一個剛來的小兔子。'],
+  ['g','我想對第一天的自己說：別怕紅字。你會長成一個獨立、堅強、有專業的治療師，就是現在的我。']]}};
+const CHARS=[
+ {k:'b',name:'小安',role:'語言治療實習生（主角，就是你）',lines:['22 歲，語言治療系四年級，來自南部小鎮，第一次離家實習。','高三那年阿嬤中風失語，在病床邊握著她的手，決定成為語言治療師。','認真、怕讓人失望，被指正時會臉紅，但會默默改到好。','口頭禪：「我再確認一下。」']},
+ {k:'o',name:'阿梟督導',role:'臨床督導',lines:['語言治療師，臨床第 10 年，每份報告都會看兩遍。','紅筆畫得很多，但從不罵人；問題比答案多。','實習時也曾在病房外偷偷哭過，所以特別懂第一天的心情。','座右銘：「紅字不是否定你，是地圖。」']},
+ {k:'d',name:'鹿鹿老師',role:'生活輔導老師',lines:['負責實習生的生活、心情與人際，辦公室永遠有熱茶和小餅乾。','聊什麼都可以，不會影響成績。','最常說：「累了就來坐坐，不用有理由。」']}];
+const REAL=[
+ {id:'journal',after:0,icon:'📖',bg:'dorm',title:'現實任務｜期刊報告',
+  story:[['b','走出小島，我接到第一個現實任務：期刊報告。打開滿滿英文的論文，我覺得自己什麼都不會。'],['b','查了一個晚上，存了二十篇 PDF，一篇都沒讀完。'],['o','不用一次讀懂全部。先問一個好問題，論文就會變成你的工具。']],
+  steps:['選定題目，跟督導確認方向','用 PICO 寫出一個臨床問題','找到 1–2 篇相關文獻','看懂研究設計，判斷證據等級','整理成報告，先自己練講一次','報告後寫下一個能用在個案身上的點']},
+ {id:'mid',after:1,icon:'📝',bg:'dorm',title:'現實任務｜期中評核',
+  story:[['b','實習過了一半。期中評核前一晚，我翻著被改過的報告，越看越害怕，睡不著。'],['d','緊張很正常。睡不著的話，明天評核完來我這裡，我泡茶等你。','breakroom'],['o','評核不是審判，是一起看你走了多遠，再決定接下來往哪裡走。']],
+  steps:['回顧前半段的報告，挑出自己最常犯的三個錯','用三個徽章自評：安全、目標清楚、依個案調整','準備一個最有收穫的個案，說說你學到什麼','和督導面談，把回饋記下來','訂下後半段兩個具體、可測量的目標']},
+ {id:'final',after:2,icon:'🎓',bg:'hills',title:'現實任務｜期末評核',
+  story:[['b','山頂就在前面了。最後的現實任務是期末評核。'],['b','我翻回第一天那份滿是紅字的報告，差點認不出那是我寫的。'],['o','把你學會的，用自己的話說出來。你已經不是第一天的你了。']],
+  steps:['比較期中訂的目標，寫下達成多少','整理三份最能代表你進步的報告','自己檢查一份新報告，不等督導改','和督導面談，聊聊下一站想加強什麼','寫一段話給第一天的自己']}];
+const MOODS=[[1,'很低落','#7fb2ff'],[2,'有點累','#9fd3c7'],[3,'普通','#ffd166'],[4,'不錯','#ffa96b'],[5,'很有活力','#ef5a5a']];
+const MOOD_REPLY={1:'辛苦了。卡住的時候不用一個人扛，可以跟督導說，也可以先讓自己休息一下。',2:'累的時候，今天只闖一關也很好。照顧自己也是治療師的功課。',3:'穩穩的也很好，慢慢來。',4:'不錯喔！把這份力氣帶進今天的關卡。',5:'太好了！今天就是破關的好日子。'};
+let fails={},moods=ld('anq-mood',[]),quests=ld('anq-quest',{});
+const today=()=>{const d=new Date();return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+function thermo(v,size=34){const h=v?v*8:0,c=v?MOODS[v-1][2]:'#ccc';return`<svg width="${size*.5}" height="${size}" viewBox="0 0 20 52" aria-hidden="true"><rect x="6" y="2" width="8" height="38" rx="4" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/><rect x="8" y="${38-h}" width="4" height="${h+2}" rx="2" fill="${c}"/><circle cx="10" cy="44" r="7" fill="${c}" stroke="#c9ced6" stroke-width="1.5"/></svg>`}
+function moodCard(){
+ const t=moods.find(m=>m.d===today()),last=moods.slice(-7);
+ if(t)return`<section class="hero" style="margin-top:14px;grid-template-columns:auto minmax(0,1fr)"><div>${thermo(t.v,56)}</div><div><b class="r" style="font-size:19px;font-weight:400">今天的心情溫度：${MOODS[t.v-1][1]}</b><p>阿梟督導：${esc(MOOD_REPLY[t.v])}</p>
+  <p class="note" style="margin-top:6px">最近 ${last.length} 天：${last.map(m=>`<span title="${esc(m.d)}">${thermo(m.v,22)}</span>`).join('')}</p><button class="btn soft" id="remood" style="min-height:34px;padding:2px 12px;font-size:14px">重新選</button></div></section>`;
+ return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">出發前，量一下今天的心情溫度</b><p>我今天的心情是幾度呢？誠實就好。</p>
+  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px">${MOODS.map(([v,l])=>`<button class="opt" data-m="${v}" style="text-align:center;padding:6px 2px;margin:0">${thermo(v,40)}<br><span style="font-size:13px">${l}</span></button>`).join('')}</div>
+  <textarea id="mnote" placeholder="今天發生了什麼？（選填）" style="width:100%;margin-top:8px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)"></textarea></div></section>`;
+}
+function quest(q){
+ if(!seen['q'+q.id])return story({title:q.title,lines:q.story,btn:'接下任務',bg:q.bg},()=>{markSeen('q'+q.id);quest(q)});
+ const st=quests[q.id]||(quests[q.id]={done:[],note:''});window.scrollTo(0,0);
+ const draw=()=>{const all=st.done.length===q.steps.length;
+  app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">${st.done.length} / ${q.steps.length}</span></div>
+  <div class="end" style="text-align:left"><h2 style="text-align:center">${q.icon} ${esc(q.title.replace('現實任務｜',''))}</h2>
+  <p class="note" style="text-align:center">這是實習中真的會發生的事。每完成一步就打勾，卡住就寫下來，帶去跟督導聊。</p>
+  ${q.steps.map((t,k)=>`<button class="opt ${st.done.includes(k)?'right':''}" data-k="${k}" aria-pressed="${st.done.includes(k)}">${st.done.includes(k)?'✔ ':'○ '}${esc(t)}</button>`).join('')}
+  <p class="r" style="margin:14px 0 4px">我的心得／卡住的地方</p><textarea id="qn" style="width:100%;min-height:80px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)">${esc(st.note)}</textarea>
+  ${all?`<div class="why" style="text-align:center"><b>任務完成！</b> 阿梟督導：「你做到了，這一步是你自己走的。」</div>`:''}</div>`;
+  document.getElementById('back').onclick=map;
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;st.done=st.done.includes(k)?st.done.filter(x=>x!==k):[...st.done,k];sv('anq-quest',quests);sendQuest(q);draw()});
+  document.getElementById('qn').oninput=e=>{st.note=e.target.value;sv('anq-quest',quests);sendQuest(q)};};
+ draw();
+}
+function copyLog(){
+ const L=['小安的紀錄大冒險｜'+today()];
+ ALL.forEach((s,i)=>L.push(`第 ${i+1} 關 ${s.title}：${'★'.repeat(prog[s.id]||0)||'未過關'}`));
+ REAL.forEach(q=>{const st=quests[q.id];L.push(`${q.title}：${st?st.done.length+'/'+q.steps.length:'未開始'}${st&&st.note?'｜心得：'+st.note:''}`)});
+ L.push('督導叮嚀（未完成）：'+(memo.items.filter(x=>!x.done).map(x=>`[${x.sup}] ${x.txt}${x.due?'（期限 '+x.due+'）':''}`).join('；')||'無'));
+ L.push('心情溫度（最近 14 天）：'+(moods.slice(-14).map(m=>`${m.d} ${MOODS[m.v-1][1]}${m.n?'（'+m.n+'）':''}`).join('；')||'未記錄'));
+ L.push('');L.push(analysisText());
+ const t=L.join('\n'),box=document.getElementById('cpbox');
+ const show=m=>{box.innerHTML=`<p class="note">${m}</p><textarea readonly style="width:100%;min-height:160px;font:14px 'Noto Sans TC',sans-serif;border-radius:12px;padding:8px">${esc(t)}</textarea>`};
+ try{navigator.clipboard.writeText(t).then(()=>show('已複製，可以貼到 LINE 給督導。'),()=>show('請長按選取下面的文字複製。'))}catch(e){show('請長按選取下面的文字複製。')}
+}
+/* 求救機制：聯絡人請督導填寫 */
+const HELP={
+ coach:{who:'臨床督導',name:'',contact:'',tip:'帶著你卡住的那一句、那一份報告去問，會更快找到答案。'},
+ life:{who:'生活輔導老師',name:'',contact:'',tip:'鹿鹿老師說：「生活、心情、人際或身體的困擾都可以談，不會影響成績。累了就來坐坐，不用有理由。」'}};
+function helpPanel(){
+ const m=document.createElement('div');m.className='modal';
+ const row=(h,label,av='')=>`<div class="li" style="display:flex;gap:10px;align-items:flex-start">${av?`<div>${av}</div>`:''}<div><b>${label}</b><br>找<b>${esc(h.who)}</b>：${h.name?esc(h.name):'<span class="note">（姓名，請督導填寫）</span>'}　${h.contact?esc(h.contact):'<span class="note">（聯絡方式，請督導填寫）</span>'}<br><span class="note">${esc(h.tip)}</span></div></div>`;
+ m.innerHTML=`<div class="sheet" role="dialog" aria-label="求救"><h3>需要幫忙嗎？</h3>
+  <p class="note" style="margin:0 0 6px">求救不是失敗，是會照顧自己的治療師。選一個最接近你現在的狀況：</p>
+  ${row(HELP.coach,'學習或報告卡住了',owl(44))}${row(HELP.life,'心情不好、壓力大、生活上有困難',deer(46))}
+  <div class="li"><b>現在很難受，需要有人陪</b><br>安心專線 <b>1925</b>（24 小時，免付費）　緊急狀況請撥 <b>119</b><br><span class="note">也可以直接告訴身邊信任的人。</span></div>
+  <p class="r" style="margin:12px 0 4px">不知道怎麼開口？</p>
+  <textarea id="hmsg" style="width:100%;min-height:90px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)">老師您好，我是＿＿＿。最近＿＿＿＿＿＿，讓我有點卡住，想找時間跟您聊聊。請問您什麼時候方便？</textarea>
+  <div class="tools"><button class="btn" id="hcp">複製這段話</button><button class="btn soft" id="hx">關閉</button></div><p class="note" id="hok"></p></div>`;
+ document.body.appendChild(m);
+ m.querySelector('#hx').onclick=()=>m.remove();
+ m.querySelector('#hcp').onclick=()=>{const t=m.querySelector('#hmsg').value;try{navigator.clipboard.writeText(t).then(()=>m.querySelector('#hok').textContent='已複製，可以貼到 LINE 傳給老師。',()=>{m.querySelector('#hmsg').select();m.querySelector('#hok').textContent='請長按選取文字複製。'})}catch(e){m.querySelector('#hmsg').select()}};
+}
+const lowStreak=()=>{const l=moods.slice(-2);return (l.length&&l[l.length-1].v===1)||(l.length===2&&l.every(m=>m.v<=2))};
+/* 叮嚀本：記下每位督導交代的事 */
+let memo=ld('anq-memo',{sups:[],items:[]});
+const saveMemo=()=>sv('anq-memo',memo);
+const KINDS=['待辦','提醒','回饋'];
+const fld="width:100%;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:44px";
+function memoPage(filter='',back=map){
+ window.scrollTo(0,0);
+ const list=memo.items.filter(x=>!filter||x.sup===filter).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9')||b.t-a.t);
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">未完成 ${memo.items.filter(x=>!x.done).length}</span></div>
+ <div class="end" style="text-align:left"><h2 style="text-align:center">📒 督導叮嚀本</h2>
+ <p class="note" style="text-align:center">每位督導交代的話，當下就記下來，不怕忘、也不會搞混是誰說的。</p>
+ <form id="mf"><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+  <select id="msup" style="${fld}">${memo.sups.map(n=>`<option ${n===filter?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ 新增督導</option></select>
+  <select id="mkind" style="${fld}">${KINDS.map(k=>`<option>${k}</option>`).join('')}</select></div>
+  <input id="mnew" placeholder="督導姓名" style="${fld};margin-top:8px;${memo.sups.length?'display:none':''}">
+  <textarea id="mtxt" placeholder="督導交代了什麼？例如：週三前交課節計畫，目標要寫清楚次數" style="${fld};margin-top:8px;min-height:80px"></textarea>
+  <label class="note" style="display:flex;gap:8px;align-items:center;margin-top:8px">期限（選填）<input id="mdue" type="date" style="${fld};width:auto"></label>
+  <button class="btn" style="width:100%;margin-top:10px">記下來</button><p class="note" id="merr" style="color:var(--red)"></p></form>
+ ${memo.sups.length>1?`<div class="tools" style="margin-top:6px">${['',...memo.sups].map(n=>`<button class="btn soft" data-f="${esc(n)}" style="min-height:36px;padding:4px 12px;font-size:14px;${n===filter?'outline:3px solid var(--red)':''}">${n?esc(n):'全部'}</button>`).join('')}</div>`:''}
+ <div class="list">${list.length?list.map(x=>`<div class="li" style="${x.done?'opacity:.55':''}"><div style="display:flex;gap:10px;align-items:flex-start">
+  <button class="opt ${x.done?'right':''}" data-d="${x.t}" style="width:auto;margin:0;min-height:40px;padding:4px 12px">${x.done?'✔':'○'}</button>
+  <div style="flex:1"><span class="pill" style="font-size:13px">${esc(x.sup)}</span> <span class="note">${esc(x.kind)}｜${esc(x.date)}${x.due?'｜期限 '+esc(x.due):''}</span><br>${esc(x.txt)}</div>
+  <button class="btn soft" data-x="${x.t}" aria-label="刪除" style="min-height:36px;padding:2px 10px">✕</button></div></div>`).join(''):'<p class="note">還沒有記錄。督導交代事情時，按「記下來」就好。</p>'}</div></div>`;
+ document.getElementById('back').onclick=()=>back();
+ document.getElementById('back').textContent=back===map?'← 地圖':'← 回關卡';
+ const sel=document.getElementById('msup'),nw=document.getElementById('mnew');
+ sel.onchange=()=>{nw.style.display=sel.value==='__new'?'':'none';if(sel.value==='__new')nw.focus()};
+ if(!memo.sups.length)sel.value='__new';
+ document.getElementById('mf').onsubmit=e=>{e.preventDefault();
+  let sup=sel.value==='__new'?nw.value.trim():sel.value;const txt=document.getElementById('mtxt').value.trim();
+  if(!sup){document.getElementById('merr').textContent='請選擇或輸入督導姓名。';return}
+  if(!txt){document.getElementById('merr').textContent='請寫下交代的內容。';return}
+  if(!memo.sups.includes(sup))memo.sups.push(sup);
+  memo.items.push({t:Date.now(),sup,kind:document.getElementById('mkind').value,txt:txt.slice(0,500),due:document.getElementById('mdue').value,date:today(),done:false});
+  saveMemo();memoPage(filter,back)};
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>memoPage(b.dataset.f,back));
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const x=memo.items.find(i=>i.t===+b.dataset.d);x.done=!x.done;saveMemo();memoPage(filter,back)});
+ app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{memo.items=memo.items.filter(i=>i.t!==+b.dataset.x);saveMemo();memoPage(filter,back)});
+}
+const markSeen=k=>{seen[k]=1;sv('anq-seen',seen)};
+const worldDone=wi=>WORLDS[wi].stages.every(s=>(prog[s.id]||0)>0);
+const allDone=()=>ALL.every(s=>(prog[s.id]||0)>0);
+/* 語音：用瀏覽器內建的中文語音朗讀，每個角色不同音高與語速 */
+/* 語音：優先用台灣腔（zh-TW）語音；Edge／Windows 的「自然」語音最像真人 */
+const VO={on:ld('anq-voice',true),ok:'speechSynthesis' in window,
+ cfg:{b:{pitch:1.25,rate:1,pref:['HsiaoYu','曉雨','HsiaoChen','曉臻','Mei-Jia','美佳','Google 國語','Yating','Hanhan','Flo','Shelley','Sandy']},
+      o:{pitch:.8,rate:.92,pref:['YunJhe','雲哲','Zhiwei','Grandpa','Reed','Eddy','Rocko','Google 國語','HsiaoChen','Mei-Jia']},
+      d:{pitch:1.05,rate:.88,pref:['HsiaoChen','曉臻','Sandy','Grandma','Shelley','Mei-Jia','Google 國語','Yating','Hanhan']},
+      g:{pitch:1.05,rate:.95,pref:['HsiaoYu','曉雨','HsiaoChen','Mei-Jia','Google 國語','Yating','Hanhan']}}};
+const isTW=v=>/^zh[-_](TW|Hant)/i.test(v.lang)||/台灣|臺灣|Taiwan/i.test(v.name);
+function twVoices(){return speechSynthesis.getVoices().filter(isTW)}
+function voiceFor(who){
+ const all=twVoices();if(!all.length)return null;
+ for(const n of VO.cfg[who].pref){const v=all.find(x=>x.name.includes(n));if(v)return v}
+ return all.find(x=>/Natural|Online/i.test(x.name))||all[0]}
+function speak(who,text){
+ if(!VO.ok)return;speechSynthesis.cancel();if(!VO.on||!text)return;
+ const key=who in VO.cfg?who:'b',c=VO.cfg[key],v=voiceFor(key);
+ const u=new SpeechSynthesisUtterance(text.replace(/[「」『』〈〉]/g,''));
+ u.lang='zh-TW';if(v)u.voice=v;
+ const natural=v&&/Natural|Online/i.test(v.name);
+ u.pitch=natural?1+(c.pitch-1)*.4:c.pitch;u.rate=c.rate;speechSynthesis.speak(u)}
+function voiceBtn(){
+ if(!VO.ok)return;let b=document.getElementById('vbtn');
+ if(!b){b=document.createElement('button');b.id='vbtn';b.className='btn soft';b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:50;min-height:48px;padding:6px 14px;font-size:16px;box-shadow:0 4px 0 var(--line)';document.body.appendChild(b);
+  b.onclick=()=>{VO.on=!VO.on;sv('anq-voice',VO.on);if(!VO.on)speechSynthesis.cancel();voiceBtn()}}
+ const tw=twVoices().length;b.textContent=VO.on?(tw?'🔊 配音開':'🔊 配音開 ⚠️'):'🔇 配音關';b.title=tw?twVoices().map(v=>v.name).join('、'):'可在 Windows 設定 > 時間與語言 > 語音 新增「中文（台灣）」語音，或改用 Edge／Mac／手機開啟';b.setAttribute('aria-pressed',VO.on)}
+if(VO.ok){speechSynthesis.onvoiceschanged=()=>voiceBtn();setTimeout(voiceBtn,0)}
+const ART={b:'art/xiaoan.png',o:'art/owl.png',d:'art/deer.png'},NAME={b:'我（小安）',o:'阿梟督導',d:'鹿鹿老師',g:'長大的我'};
+function story(st,then){
+ let k=0,lastBg='',lastWho='';window.scrollTo(0,0);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const show=()=>{const [who,t,lbg]=st.lines[k],last=k===st.lines.length-1,bg=lbg||st.bg||'dorm';
+  const newScene=bg!==lastBg,newWho=who!==lastWho;
+  const fig=who==='g'?`<img class="vnc side l" src="${ART.o}" alt=""><img class="vnc main" src="${ART.b}" alt="長大的小安"><img class="vnc side r" src="${ART.d}" alt="">`
+   :`<img class="vnc main" src="${ART[who]}" alt="${NAME[who]}">`;
+  app.innerHTML=`<div class="vn ${newScene?'sc-in':''}" style="background-image:url('art/${bg}.png')">
+   <p class="vnt r">${esc(st.title)}</p>
+   ${st.badge&&last?`<div class="badgein vnb">${st.badge}</div>`:''}
+   <div class="vnf ${newWho||newScene?'f-in':''}">${fig}${who==='g'?'<span class="vntag">🎓 語言治療師</span>':''}</div>
+   <div class="vnd ${newScene?'d-in':''}"><b class="vnn">${NAME[who]}</b><div id="tw" class="caret"></div>
+    <div class="vnbar"><span class="note">${k+1} / ${st.lines.length}</span><button class="btn" id="nx">${last?(st.btn||'出發'):'下一步 ▸'}</button></div></div></div>`;
+  lastBg=bg;lastWho=who;
+  const b=document.getElementById('nx'),tw=document.getElementById('tw');b.focus();
+  let p=reduce?t.length:0,timer=null;
+  const step=()=>{tw.textContent=t.slice(0,p);if(p<t.length){p++;timer=setTimeout(step,30)}else tw.classList.remove('caret')};
+  const delay=reduce?0:newScene?1100:newWho?350:0;
+  const sid=story.sid=(story.sid||0)+1;
+  setTimeout(()=>{if(story.sid!==sid)return;speak(who,t);if(p<t.length)step()},delay);
+  if(st.badge&&last)setTimeout(()=>confetti(60),300);
+  b.onclick=()=>{if(p<t.length){clearTimeout(timer);p=t.length;step();return}story.sid++;if(VO.ok)speechSynthesis.cancel();if(last)then();else{k++;show()}}};
+ show();
+}
+const ALL=WORLDS.flatMap((w,wi)=>w.stages.map((s,si)=>({...s,wi,si})));
+const unlocked=i=>i===0||(prog[ALL[i-1].id]||0)>0;
+
+/* 小安：穿白袍的兔子。mood: happy / nervous / sad / wow */
+function bunny(mood='happy',size=96,grown=false){
+ const eye=mood==='sad'?'<path d="M36 52q4 3 8 0M56 52q4 3 8 0" stroke="#3b3346" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+  :mood==='wow'?'<circle cx="40" cy="51" r="4.2" fill="#3b3346"/><circle cx="60" cy="51" r="4.2" fill="#3b3346"/><circle cx="41.5" cy="49.5" r="1.4" fill="#fff"/><circle cx="61.5" cy="49.5" r="1.4" fill="#fff"/>'
+  :'<ellipse cx="40" cy="51" rx="3.2" ry="3.8" fill="#3b3346"/><ellipse cx="60" cy="51" rx="3.2" ry="3.8" fill="#3b3346"/><circle cx="41" cy="49.6" r="1.1" fill="#fff"/><circle cx="61" cy="49.6" r="1.1" fill="#fff"/>';
+ const mouth=mood==='sad'?'<path d="M45 64q5-4 10 0" stroke="#3b3346" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+  :mood==='nervous'?'<path d="M44 63q3 2 6 0t6 0" stroke="#3b3346" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+  :mood==='wow'?'<ellipse cx="50" cy="64" rx="4" ry="5" fill="#e5707a"/>':'<path d="M44 61q6 6 12 0" stroke="#3b3346" stroke-width="2.4" fill="#e5707a" stroke-linecap="round"/>';
+ const extra=mood==='nervous'?'<path d="M70 38q3 5 0 8q-3-3 0-8z" fill="#8fd3ff"/>':mood==='sad'?'<path d="M36 57q-2 5 1 7q3-2 1-7z" fill="#8fd3ff"/>':'';
+ return `<svg class="bob" width="${size}" height="${size*1.15}" viewBox="0 0 100 115" aria-label="小安">
+ <ellipse cx="50" cy="110" rx="30" ry="4" fill="rgba(0,0,0,.12)"/>
+ <g><ellipse cx="35" cy="18" rx="9" ry="22" fill="#fff" stroke="#e8dfe9" stroke-width="2" transform="rotate(-10 35 18)"/><ellipse cx="35" cy="20" rx="4.5" ry="15" fill="#ffc6d3" transform="rotate(-10 35 20)"/>
+ <ellipse cx="65" cy="18" rx="9" ry="22" fill="#fff" stroke="#e8dfe9" stroke-width="2" transform="rotate(12 65 18)"/><ellipse cx="65" cy="20" rx="4.5" ry="15" fill="#ffc6d3" transform="rotate(12 65 20)"/></g>
+ <path d="M24 108q-2-26 26-28q28 2 26 28z" fill="#fff" stroke="#dfe6ee" stroke-width="2"/>
+ <path d="M50 81v27M43 82l7 10 7-10" stroke="#cfd8e3" stroke-width="2" fill="none"/>
+ <path d="M38 84q-6 12 4 16" stroke="#4fb3a3" stroke-width="2.6" fill="none"/><circle cx="43" cy="101" r="3.2" fill="#4fb3a3"/>
+ ${grown?'<rect x="54" y="89" width="16" height="11" rx="2" fill="#2f9e74"/><text x="62" y="97.5" font-size="7" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">ST</text>':'<rect x="56" y="92" width="10" height="8" rx="2" fill="#ffd166"/>'}
+ <ellipse cx="50" cy="54" rx="27" ry="25" fill="#fff" stroke="#e8dfe9" stroke-width="2"/>
+ <ellipse cx="33" cy="60" rx="5" ry="3" fill="#ffc6d3"/><ellipse cx="67" cy="60" rx="5" ry="3" fill="#ffc6d3"/>
+ <g class="eyes">${eye}</g><path d="M48 57h4l-2 2.4z" fill="#e5707a"/>${mouth}${extra}</svg>`;
+}
+/* 阿梟督導：拿紅筆的貓頭鷹 */
+function owl(size=84){
+ return `<svg class="bob" style="animation-delay:-1s" width="${size}" height="${size*1.1}" viewBox="0 0 90 100" aria-label="阿梟督導">
+ <ellipse cx="45" cy="96" rx="26" ry="4" fill="rgba(0,0,0,.12)"/>
+ <path d="M18 30l6-16 10 10M72 30l-6-16-10 10" fill="#b98a5e"/>
+ <ellipse cx="45" cy="56" rx="30" ry="36" fill="#c99a6a"/><ellipse cx="45" cy="66" rx="19" ry="24" fill="#f3dcc0"/>
+ <circle cx="32" cy="42" r="12" fill="#fff"/><circle cx="58" cy="42" r="12" fill="#fff"/>
+ <circle cx="32" cy="42" r="15" fill="none" stroke="#3b3346" stroke-width="2.4"/><circle cx="58" cy="42" r="15" fill="none" stroke="#3b3346" stroke-width="2.4"/><path d="M47 42h-4" stroke="#3b3346" stroke-width="2.4"/>
+ <g class="eyes"><circle cx="33" cy="43" r="5" fill="#3b3346"/><circle cx="57" cy="43" r="5" fill="#3b3346"/><circle cx="34.5" cy="41.5" r="1.6" fill="#fff"/><circle cx="58.5" cy="41.5" r="1.6" fill="#fff"/></g>
+ <path d="M41 52l4 7 4-7z" fill="#ffb347"/>
+ <path d="M64 70l18-22" stroke="#ef5a5a" stroke-width="6" stroke-linecap="round"/><path d="M82 48l3-4" stroke="#3b3346" stroke-width="3" stroke-linecap="round"/>
+ <ellipse cx="66" cy="72" rx="6" ry="5" fill="#b98a5e"/></svg>`;
+}
+/* 鹿鹿老師：生活輔導老師，捧著熱茶的小鹿 */
+function deer(size=84){
+ return `<svg class="bob" style="animation-delay:-.5s" width="${size}" height="${size*1.15}" viewBox="0 0 90 104" aria-label="鹿鹿老師">
+ <ellipse cx="45" cy="100" rx="26" ry="4" fill="rgba(0,0,0,.12)"/>
+ <path d="M30 22q-4-12-12-14M24 14q-6 0-9 4M60 22q4-12 12-14M66 14q6 0 9 4" stroke="#a0714a" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+ <ellipse cx="20" cy="36" rx="10" ry="5" fill="#d9a373" transform="rotate(-25 20 36)"/><ellipse cx="70" cy="36" rx="10" ry="5" fill="#d9a373" transform="rotate(25 70 36)"/>
+ <path d="M20 100q-2-26 25-28q27 2 25 28z" fill="#ffe9a8" stroke="#f0d27a" stroke-width="2"/>
+ <ellipse cx="45" cy="46" rx="24" ry="24" fill="#e2ad7c"/><ellipse cx="45" cy="56" rx="13" ry="10" fill="#f8e2c8"/>
+ <circle cx="33" cy="36" r="2" fill="#fff8ee"/><circle cx="57" cy="34" r="1.8" fill="#fff8ee"/><circle cx="52" cy="28" r="1.5" fill="#fff8ee"/>
+ <g class="eyes"><path d="M33 45q4 4 8 0M49 45q4 4 8 0" stroke="#3b3346" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+ <ellipse cx="45" cy="53" rx="3.4" ry="2.4" fill="#5a3b2e"/><path d="M41 59q4 3 8 0" stroke="#5a3b2e" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <ellipse cx="30" cy="54" rx="4" ry="2.4" fill="#ffb3a7"/><ellipse cx="60" cy="54" rx="4" ry="2.4" fill="#ffb3a7"/>
+ <rect x="36" y="80" width="18" height="15" rx="4" fill="#fff" stroke="#cfd8e3" stroke-width="2"/><path d="M54 84q6 0 6 4t-6 4" stroke="#cfd8e3" stroke-width="2" fill="none"/>
+ <path d="M41 76q-2-4 1-7M47 76q-2-4 1-7" stroke="#cfd8e3" stroke-width="1.8" fill="none" stroke-linecap="round" class="steam"/></svg>`;
+}
+function charsPage(){
+ window.scrollTo(0,0);
+ const av={b:()=>`<img src="${ART.b}" alt="小安" style="width:90px">`,o:()=>`<img src="${ART.o}" alt="阿梟督導" style="width:90px">`,d:()=>`<img src="${ART.d}" alt="鹿鹿老師" style="width:90px">`};
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">認識角色</span></div>
+ ${CHARS.map(c=>`<section class="hero" style="margin-top:14px;grid-template-columns:auto minmax(0,1fr)"><div>${av[c.k]()}</div><div><b class="r" style="font-size:22px;font-weight:400">${esc(c.name)}</b> <span class="pill" style="font-size:13px">${esc(c.role)}</span>
+  ${c.lines.map(t=>`<p style="margin:6px 0 0">${esc(t)}</p>`).join('')}</div></section>`).join('')}
+ <div class="tools" style="justify-content:center;margin-top:14px"><button class="btn" id="cgo">回到冒險</button></div>`;
+ document.getElementById('back').onclick=map;document.getElementById('cgo').onclick=map;
+}
+function burst(x,y,colors=['#ef5a5a','#ffc23d','#6fd3b5','#8fc5ff'],n=18){
+ for(let k=0;k<n;k++){const d=document.createElement('div');d.className='fx';const a=Math.random()*Math.PI*2,r=40+Math.random()*70;
+  d.style.cssText=`left:${x-5}px;top:${y-5}px;background:${colors[k%colors.length]};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
+}
+function coinFly(x,y){const t=document.querySelector('.coinpill');if(!t)return;const r=t.getBoundingClientRect(),c=document.createElement('div');c.className='coinfly';c.textContent='🪙';
+ c.style.left=(x-12)+'px';c.style.top=(y-12)+'px';document.body.appendChild(c);requestAnimationFrame(()=>{c.style.transform=`translate(${r.left+r.width/2-x}px,${r.top+r.height/2-y}px) scale(.6)`;c.style.opacity='.2'});setTimeout(()=>c.remove(),750)}
+function heartBreak(){const t=document.querySelector('.hearts');if(!t)return;const r=t.getBoundingClientRect(),h=document.createElement('div');h.className='heartbreak';h.textContent='💔';h.style.left=(r.right-30)+'px';h.style.top=r.top+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000);document.body.classList.add('shakeall');setTimeout(()=>document.body.classList.remove('shakeall'),360)}
+function confetti(n=70){const cs=['#ef5a5a','#ffc23d','#6fd3b5','#8fc5ff','#ffb3c7'];for(let k=0;k<n;k++){const d=document.createElement('div');d.className='conf';d.style.cssText=`left:${Math.random()*100}vw;background:${cs[k%5]};--dx:${(Math.random()-.5)*120}px;--r:${Math.random()*720}deg;animation-duration:${1.8+Math.random()*1.6}s;animation-delay:${Math.random()*.5}s;border-radius:${k%3?'2px':'50%'}`;document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
+function scene(wi){
+ const sky=['#bfe6ff','#cdeccf','#ffe1c7'][wi],cloud=`<g class="cloud" fill="#fff" opacity=".9"><ellipse cx="60" cy="26" rx="26" ry="10"/><ellipse cx="80" cy="20" rx="18" ry="10"/></g><g class="cloud" style="animation-delay:-14s" fill="#fff" opacity=".8"><ellipse cx="40" cy="40" rx="20" ry="8"/></g>`;
+ if(wi===0)return`<div class="scene" aria-hidden="true"><svg viewBox="0 0 700 120" preserveAspectRatio="xMidYMid slice"><rect width="700" height="120" fill="${sky}"/>${cloud}
+  <circle cx="610" cy="30" r="16" fill="#ffd166"/><path d="M420 92q70-50 150 0z" fill="#f6d79a"/><path d="M490 62v-24" stroke="#8a6a4a" stroke-width="4"/><path d="M490 40q-16-8-26 2M490 40q16-8 26 2M490 40q-6-14-18-14M490 40q8-14 20-12" stroke="#3fae7a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g class="wave"><path d="M0 92q25-8 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V120H0z" fill="#7cc8ee"/></g>
+  <g class="wave2"><path d="M0 102q25-6 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V120H0z" fill="#4fb0e0"/></g></svg></div>`;
+ if(wi===1)return`<div class="scene" aria-hidden="true"><svg viewBox="0 0 700 120" preserveAspectRatio="xMidYMid slice"><rect width="700" height="120" fill="${sky}"/>${cloud}<rect y="96" width="700" height="24" fill="#9bd38a"/>
+  ${[30,110,190,300,380,470,560,640].map((x,k)=>`<g class="sway" style="animation-delay:-${k*.4}s"><rect x="${x-4}" y="70" width="8" height="30" fill="#8a6a4a"/><path d="M${x} ${28+k%3*6}l-26 46h52z" fill="${k%2?'#3fae7a':'#2f9466'}"/><path d="M${x} ${14+k%3*6}l-20 34h40z" fill="${k%2?'#4fc08a':'#3fae7a'}"/></g>`).join('')}
+  ${[120,250,420,520,610].map((x,k)=>`<circle class="fly" style="animation-delay:-${k*.7}s" cx="${x}" cy="${60+k%2*20}" r="3" fill="#ffe680"/>`).join('')}</svg></div>`;
+ return`<div class="scene" aria-hidden="true"><svg viewBox="0 0 700 120" preserveAspectRatio="xMidYMid slice"><rect width="700" height="120" fill="${sky}"/>${cloud}
+  <path d="M0 120L130 40l90 50 120-70 140 80 90-40 130 60z" fill="#c7b6e8"/><path d="M340 20l-24 14 12 2 12-6 12 6 12-2z" fill="#fff"/><path d="M0 120q120-40 240-10t240 0t220-20V120z" fill="#a8d99a"/>
+  ${[30,62,90].map((y,k)=>`<path class="windl" style="animation-delay:-${k*.8}s" d="M0 ${y}q20-6 40 0t40 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`).join('')}
+  <path d="M600 108v-36" stroke="#8a6a4a" stroke-width="3"/><path d="M600 72l30 8-30 8z" fill="#ef5a5a" class="sway"/></svg></div>`;
+}
+const starStr=(n,max=3)=>'★'.repeat(n)+`<i>${'★'.repeat(max-n)}</i>`;
+
+/* ===== 回傳給督導（共用線上課程紀錄表） ===== */
+const API_URL='https://script.google.com/macros/s/AKfycbyLVja3vh0673eF4Nxl4vinYeyAKNK50zs2qc67WhD__fjklxR0_2QmRpi7-9XBty5u0w/exec';
+const APP_VER='adventure-1',COURSE_NAME='小安的紀錄大冒險';
+let me=ld('st-me',null),outbox=ld('anq-outbox',[]),flushing=false;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function queue(ev){if(!me)return;outbox.push(Object.assign({id:uid(),ts:new Date().toISOString(),name:me.name,role:me.role,ver:APP_VER,course:COURSE_NAME},ev));outbox=outbox.slice(-500);sv('anq-outbox',outbox);flush()}
+async function flush(){
+ if(!API_URL||flushing||!outbox.length||!navigator.onLine)return;flushing=true;const batch=outbox.slice(0,50);
+ try{await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({items:batch})});const ids=new Set(batch.map(b=>b.id));outbox=outbox.filter(b=>!ids.has(b.id));sv('anq-outbox',outbox)}catch(e){}
+ flushing=false;if(outbox.length&&navigator.onLine)setTimeout(flush,1500);
+}
+window.addEventListener('online',flush);setTimeout(flush,2000);
+const syncNote=()=>!me?'尚未登記姓名，資料只存在這台裝置。':outbox.length?`${outbox.length} 筆紀錄待上傳${navigator.onLine?'，上傳中…':'，連上網路後會自動補傳'}`:'紀錄已回傳給督導';
+let qTimer={};
+function sendQuest(q){clearTimeout(qTimer[q.id]);qTimer[q.id]=setTimeout(()=>{const st=quests[q.id];if(st)queue({type:'現實任務',lesson:q.id,title:q.title,score:st.done.length,n:q.steps.length,note:st.note||''})},2500)}
+function regPage(then){
+ window.scrollTo(0,0);
+ app.innerHTML=`<div class="end"><div class="hop" style="display:inline-block">${bunny('happy',100)}</div><h2>出發前，先登記一下</h2>
+ <p>輸入和線上課程一樣的姓名，督導就能把你的冒險和課程紀錄放在一起看。</p>
+ <input id="r-name" maxlength="20" autocomplete="name" placeholder="例如：王小明" style="width:100%;font:18px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--bg);color:var(--ink)">
+ <select id="r-role" style="width:100%;font:17px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--bg);color:var(--ink)"><option>實習生</option><option>新進人員</option><option>其他</option></select>
+ <p class="note" style="text-align:left;margin-top:10px">會回傳給督導：關卡成績、心情溫度、現實任務進度、學習分析。<br>不會回傳：督導叮嚀本、求救紀錄。</p>
+ <p class="note" id="r-err" style="color:#c0392b"></p>
+ <div class="tools" style="justify-content:center"><button class="btn" id="r-go">開始冒險</button></div></div>`;
+ document.getElementById('r-go').onclick=()=>{const name=document.getElementById('r-name').value.trim().replace(/\s+/g,' ');
+  if(!name){document.getElementById('r-err').textContent='請輸入姓名。';return}
+  me={name,role:document.getElementById('r-role').value};sv('st-me',me);queue({type:'登錄'});then()};
+}
+/* ===== 學習分析 ===== */
+const THEMES={safety:['安全判斷','吸入警訊、病人狀況、何時該停'],evidence:['證據與推論','有沒有依據、會不會以偏概全'],goal:['目標與紀錄','可測量、前後一致、寫得清楚'],adapt:['依個案調整','認知、溝通、疼痛、確認理解']};
+const ETH={au1:{e1:'evidence',e2:'safety',e3:'safety',e4:'safety',e5:'safety',e6:'safety',e7:'evidence'},au2:{p1:'safety',p2:'evidence',p3:'safety',p4:'safety',p5:'safety'},au3:{t1:'safety',t2:'safety',t3:'evidence',t4:'evidence',t5:'evidence'},w1:{a:'evidence',b:'evidence',c:'safety',d:'goal',e:'goal'},w2:{a:'safety',b:'adapt',c:'safety',d:'goal'},w5:{a:'evidence',b:'goal',c:'safety',d:'adapt'},w3:{a:'goal',b:'goal',c:'goal',d:'adapt',e:'evidence'},w4:{a:'goal',b:'adapt',c:'adapt',d:'adapt',e:'adapt'}};
+const COURSES=[['foundations','臨床基礎與專業規範'],['dysphagia','成人吞嚥評估'],['dysphagia-tx','成人吞嚥治療'],['aphasia','成人失語症'],['motor-speech','運動言語障礙'],['dysarthria-plan','吶吃評估與治療計畫設計'],['neurogenic-fluency','神經性不流暢'],['aphasia-aac','失語症溝通輔具設計'],['aac','輔助溝通系統'],['cognitive-communication','成人認知溝通障礙'],['voice','嗓音障礙'],['tracheostomy','氣切與說話瓣膜'],['head-neck','頭頸癌的吞嚥與溝通'],['instrumental','儀器吞嚥檢查判讀'],['elderly-care','高齡與護理之家吞嚥照護'],['evidence','實證臨床與個案報告'],['interprofessional','跨團隊合作與共享決策'],['capstone','綜合複習與總結評量']];
+const THEME_COURSE={safety:['dysphagia','tracheostomy','instrumental'],evidence:['evidence','instrumental','dysphagia-tx'],goal:['aphasia','dysarthria-plan','motor-speech'],adapt:['cognitive-communication','motor-speech','aac']};
+const CURL=id=>'https://shuangho-st.github.io/rehab-training/'+id+'/';
+let glog=ld('anq-log',[]),crs=ld('anq-courses',{});
+function logPlay(win,stars){glog.push({id:G.c.id,d:today(),win:!!win,stars,fp:G.wrong.size,fx:G.fx||{},h:G.hints||0,sec:Math.round((Date.now()-(G.t0||Date.now()))/1000)});glog=glog.slice(-300);sv('anq-log',glog);
+ const fx=Object.entries(G.fx||{}),miss=fx.filter(([,v])=>!v).map(([k])=>G.c.errors[k].title);
+ queue({type:'模擬個案',domain:WORLDS[G.c.wi].name,lesson:G.c.id,title:G.c.title,score:win&&fx.length?Math.round(fx.filter(([,v])=>v).length/fx.length*100):0,n:glog.filter(r=>r.id===G.c.id).length,sec:glog[glog.length-1].sec,correct:!!win,note:`${win?'過關 '+stars+' 星':'未過關'}｜愛心剩 ${G.hearts}｜誤判 ${G.wrong.size} 次｜提示 ${G.hints||0} 次${miss.length?'｜修正選錯：'+miss.join('、'):''}`})}
+function stats(){
+ const th={};Object.keys(THEMES).forEach(k=>th[k]={ok:0,n:0});
+ glog.forEach(r=>Object.entries(r.fx).forEach(([e,v])=>{const t=(ETH[r.id]||{})[e];if(t){th[t].n++;th[t].ok+=v}}));
+ const fxAll=glog.reduce((a,r)=>{const v=Object.values(r.fx);return[a[0]+v.filter(Boolean).length,a[1]+v.length]},[0,0]);
+ return{th,fxAll,plays:glog.length,cleared:ALL.filter(s=>prog[s.id]>0).length,fp:glog.reduce((a,r)=>a+r.fp,0),h:glog.reduce((a,r)=>a+r.h,0),min:Math.round(glog.reduce((a,r)=>a+r.sec,0)/60)};
+}
+const pct=(a,b)=>b?Math.round(a/b*100):null;
+function courseStatus(id){const r=crs[id];if(!r)return['未回報','',null];return r.done>=r.total?['已完成','ok',r]:['部分完成','part',r]}
+function importCourses(txt){
+ const re=/([^\n｜]+?)自學紀錄｜[^｜\n]*｜\s*([\d\/]+)[\s\S]*?完成單元：\s*(\d+)\s*\/\s*(\d+)(?:\s*測驗首答正確：\s*(\d+)\s*\/\s*(\d+))?/g;let m,n=0;
+ while((m=re.exec(txt))){const t=m[1].trim(),c=COURSES.filter(([,name])=>t.includes(name.replace('（AAC）',''))).sort((a,b)=>b[1].length-a[1].length)[0];
+  if(!c)continue;crs[c[0]]={done:+m[3],total:+m[4],q:m[5]?m[5]+'/'+m[6]:'',date:m[2]};n++}
+ sv('anq-courses',crs);return n;
+}
+function advice(S){
+ const weak=Object.entries(S.th).filter(([,v])=>v.n>=2).map(([k,v])=>[k,v.ok/v.n]).sort((a,b)=>a[1]-b[1]);
+ const out=[];
+ weak.filter(([,r])=>r<0.8).slice(0,2).forEach(([k,r])=>{const c=THEME_COURSE[k].map(id=>COURSES.find(x=>x[0]===id)).find(x=>courseStatus(x[0])[0]!=='已完成');
+  out.push(`「${THEMES[k][0]}」修正正確率 ${Math.round(r*100)}%，${c?`建議接著上「<a href="${CURL(c[0])}" target="_blank" rel="noopener">${c[1]}</a>」`:'相關課程都完成了，建議找督導一起看錯在哪'}。`)});
+ COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').forEach(([id,name])=>out.push(`「<a href="${CURL(id)}" target="_blank" rel="noopener">${name}</a>」做到 ${crs[id].done}/${crs[id].total}，把剩下的完成。`));
+ if(S.cleared<ALL.length)out.push(`冒險還有 ${ALL.length-S.cleared} 關沒過，下一關是「${esc((ALL.find(s=>!(prog[s.id]>0))||{}).title||'')}」。`);
+ if(!out.length)out.push('目前沒有明顯弱項，繼續保持，可以挑戰把每關都拿三顆星。');
+ return out;
+}
+function bar(v,c='var(--mint,#6fd3b5)'){return`<span style="display:inline-block;width:120px;height:10px;border-radius:6px;background:#e8ecf1;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${v??0}%;background:${v==null?'transparent':v<60?'#ef5a5a':v<80?'#ffc23d':c}"></span></span>`}
+function analysisText(){
+ const S=stats(),L=['小安的紀錄大冒險｜學習分析｜'+today()];
+ L.push(`冒險：過關 ${S.cleared}/${ALL.length}，共玩 ${S.plays} 次，約 ${S.min} 分鐘；修正正確率 ${pct(...S.fxAll)??'-'}%；誤判沒錯的句子 ${S.fp} 次；用提示 ${S.h} 次`);
+ Object.entries(S.th).forEach(([k,v])=>L.push(`  ${THEMES[k][0]}：${v.n?pct(v.ok,v.n)+'%（'+v.ok+'/'+v.n+'）':'尚無資料'}`));
+ L.push('線上課程：'+COURSES.map(([id,n])=>{const[s,,r]=courseStatus(id);return r?`${n} ${r.done}/${r.total}${s==='已完成'?'✓':''}`:null}).filter(Boolean).join('；')||'線上課程：未匯入');
+ L.push('建議：'+advice(S).map(t=>t.replace(/<[^>]+>/g,'')).join(' '));
+ return L.join('\n');
+}
+function analysisPage(){
+ if(VO.ok)speechSynthesis.cancel();window.scrollTo(0,0);
+ {const k='anq-an-sent',t=analysisText();if(ld(k,'')!==t){sv(k,t);queue({type:'學習分析',title:'學習分析',note:t})}}
+ const S=stats(),fxp=pct(...S.fxAll),done=COURSES.filter(([id])=>courseStatus(id)[0]==='已完成').length,part=COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').length;
+ const tile=(v,l)=>`<div style="background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center"><b style="font-size:22px">${v}</b><br><span class="note">${l}</span></div>`;
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">📊 學習分析</span></div>
+ <div class="end" style="text-align:left"><h2 style="text-align:center">📊 我走到哪裡了？</h2>
+ <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>冒險走到一半，我們停下來看看數據。不是打分數，是找出下一步最值得練的地方。</div></div>
+ <p class="r" style="margin:14px 0 6px;font-size:18px">冒險數據</p>
+ <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${tile(S.cleared+'/'+ALL.length,'過關')}${tile(fxp==null?'-':fxp+'%','修正正確率')}${tile(S.fp,'誤判次數')}${tile(S.min+' 分','遊玩時間')}</div>
+ <p class="r" style="margin:16px 0 6px;font-size:18px">四種能力</p>
+ ${Object.entries(S.th).map(([k,v])=>{const p=pct(v.ok,v.n);return`<p style="margin:6px 0"><b style="display:inline-block;width:6.5em">${THEMES[k][0]}</b>${bar(p)} <b>${p==null?'—':p+'%'}</b><br><span class="note" style="margin-left:6.5em">${v.n?v.ok+'/'+v.n+'｜':''}${THEMES[k][1]}</span></p>`}).join('')}
+ <p class="note">每抓到一個錯、選修正時算一次。紅色低於 60%，黃色低於 80%。</p>
+ <p class="r" style="margin:16px 0 6px;font-size:18px">線上課程完成度 <span class="note">已完成 ${done}・部分完成 ${part}・未回報 ${COURSES.length-done-part}</span></p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">${COURSES.map(([id,n])=>{const[s,c,r]=courseStatus(id);return`<a href="${CURL(id)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border:2px solid ${c==='ok'?'#6fd3b5':c==='part'?'#ffc23d':'var(--line)'};background:${c==='ok'?'#eafaf4':c==='part'?'#fff7e0':'var(--bg)'};border-radius:12px;padding:6px 10px;font-size:14px">${c==='ok'?'✔':c==='part'?'◐':'○'} <b>${n}</b><br><span class="note">${s}${r?`｜${r.done}/${r.total} 單元${r.q?'｜測驗 '+r.q:''}｜${esc(r.date)}`:''}</span></a>`}).join('')}</div>
+ <details style="margin-top:8px"><summary class="note" style="cursor:pointer">匯入線上課程紀錄</summary><p class="note">在每門線上課程首頁按「複製我的學習紀錄」，貼到下面（可以一次貼好幾門）。</p>
+ <textarea id="cin" style="width:100%;min-height:90px;font:14px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>
+ <div class="tools"><button class="btn" id="cimp">匯入</button><span class="note" id="cmsg"></span></div></details>
+ <p class="r" style="margin:16px 0 6px;font-size:18px">下一步建議</p>
+ ${advice(S).map(t=>`<div class="li" style="margin:4px 0">${t}</div>`).join('')}
+ <p class="r" style="margin:16px 0 6px;font-size:18px">心情與現實任務</p>
+ <p>${moods.slice(-14).map(m=>`<span title="${esc(m.d)}">${thermo(m.v,26)}</span>`).join('')||'<span class="note">還沒量過心情溫度</span>'}</p>
+ <p class="note">${REAL.map(q=>{const st=quests[q.id];return`${q.icon} ${esc(q.title.replace('現實任務｜',''))} ${st?st.done.length:0}/${q.steps.length}`}).join('　')}</p>
+ <div class="tools" style="justify-content:center"><button class="btn" id="cpan">複製分析給督導</button></div><div id="anbox"></div>
+ <p class="note">${esc(syncNote())}${me?'（'+esc(me.name)+'）':''}</p></div>`;
+ document.getElementById('back').onclick=map;
+ document.getElementById('cimp').onclick=()=>{const n=importCourses(document.getElementById('cin').value);if(n){sv('anq-an-sent','');analysisPage()}else document.getElementById('cmsg').textContent='沒有讀到紀錄，請貼「複製我的學習紀錄」的完整文字。'};
+ document.getElementById('cpan').onclick=()=>{const t=analysisText(),box=document.getElementById('anbox');const show=m=>{box.innerHTML=`<p class="note">${m}</p><textarea readonly style="width:100%;min-height:150px;font:14px 'Noto Sans TC',sans-serif;border-radius:12px;padding:8px">${esc(t)}</textarea>`};
+  try{navigator.clipboard.writeText(t).then(()=>show('已複製，可以貼到 LINE 或 email 給督導。'),()=>show('請選取下面的文字複製。'))}catch(e){show('請選取下面的文字複製。')}};
+}
+function map(){
+ if(VO.ok)speechSynthesis.cancel();
+ if(!me)return regPage(map);
+ if(!seen.pro){return story(STORY.prologue,()=>{markSeen('pro');map()})}
+ window.scrollTo(0,0);
+ const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
+ app.innerHTML=`<section class="hero"><div><h1 class="r">小安的紀錄大冒險</h1>
+  <p>我是小安，第一次離家實習的兔子。我的紀錄本起了霧，藏著好多「我以為」。陪我一起點出錯的句子、選出正確的修正，闖過 3 個區域、8 道關卡。我想長成真正的治療師！</p>
+  <p style="margin-top:8px">${STORY.worlds.map((w,wi)=>`<span class="pill" style="margin-right:6px;opacity:${worldDone(wi)?1:.4}">${w.icon} ${esc(w.badge)}</span>`).join('')}</p>
+  <p style="margin-top:8px"><span class="pill">⭐ ${total} / ${ALL.length*3}</span> <button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="chars" style="min-height:36px;padding:4px 14px;font-size:15px">👥 認識角色</button> <button class="btn soft" id="anl" style="min-height:36px;padding:4px 14px;font-size:15px">📊 學習分析</button></p></div>
+  <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
+ ${moodCard()}
+ ${(()=>{const open=memo.items.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,3);
+  return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📒 督導叮嚀本</b>
+  ${open.length?open.map(x=>`<p style="margin:6px 0 0"><span class="pill" style="font-size:13px">${esc(x.sup)}</span> ${esc(x.txt.slice(0,40))}${x.txt.length>40?'…':''}${x.due?` <span class="note">期限 ${esc(x.due)}</span>`:''}</p>`).join(''):'<p>督導交代的事，隨手記在這裡。</p>'}
+  <div class="tools" style="margin-top:10px"><button class="btn" id="memo">${open.length?`查看全部（未完成 ${memo.items.filter(x=>!x.done).length}）`:'記一筆'}</button></div></div></section>`})()}
+ ${lowStreak()?`<section class="hero" style="margin-top:14px;grid-template-columns:auto minmax(0,1fr);background:var(--sky)"><div>${deer(62)}</div><div><b class="r" style="font-size:19px;font-weight:400">這幾天好像比較辛苦</b><p>鹿鹿老師：「冒險可以慢一點。熱茶泡好了，要不要來我這裡坐坐？」</p><button class="btn sos" style="min-height:40px;margin-top:8px">我想找人聊聊</button></div></section>`:''}
+ ${WORLDS.map((w,wi)=>`<section class="world"><h2 class="r">${esc(w.name)} <span>第 ${wi+1} 區</span></h2>${scene(wi)}<div class="path">
+  ${w.stages.map((s,si)=>{const i=ALL.findIndex(x=>x.id===s.id),st=prog[s.id]||0,open=unlocked(i);
+   const cur=open&&!st&&ALL.findIndex(x=>!(prog[x.id]>0))===i;
+   return`<button class="node ${st?'done':''} ${cur?'cur':''}" data-i="${i}" ${open?'':'disabled'}>${open?'':'<span class="lockfog"></span>'}<span class="badge">${open?i+1:'🔒'}</span>
+   <span style="flex:1"><b>${esc(s.title)}</b><br><span class="note">${esc(s.type)}｜${Object.keys(s.errors).length} 個錯</span></span>
+   ${cur?`<span class="here">${bunny('happy',40)}你在這裡</span>`:`<span class="stars">${open?starStr(st):''}</span>`}</button>`}).join('')}</div>
+  ${REAL.filter(q=>q.after===wi).map(q=>{const st=quests[q.id],d=st&&st.done.length===q.steps.length;return`<button class="node ${d?'done':''}" data-q="${q.id}" style="margin-top:12px;background:var(--sky)"><span class="badge">${q.icon}</span><span style="flex:1"><b>${esc(q.title)}</b><br><span class="note">實習中真的會發生的事｜${st?st.done.length:0} / ${q.steps.length} 步</span></span><span class="stars">${d?'✔':''}</span></button>`}).join('')}${wi===1?`<button class="node" id="anl2" style="margin-top:12px;background:#fff7e0"><span class="badge">📊</span><span style="flex:1"><b>中途站｜我的學習分析</b><br><span class="note">冒險數據＋線上課程完成度，看看下一步練什麼</span></span></button>`:''}</section>`).join('')}
+ <section class="world"><h2 class="r">終章 <span>走完三區後開啟</span></h2>
+  <button class="node ${allDone()?'done':''}" id="fin" ${allDone()?'':'disabled'}><span class="badge">${allDone()?'🎓':'🔒'}</span><span style="flex:1"><b>語言治療師 小安</b><br><span class="note">獨立、堅強、有專業</span></span></button></section>
+ <div class="tools"><button class="btn soft" id="cplog">複製我的冒險紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
+ <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
+ app.querySelectorAll('.node[data-i]:not([disabled])').forEach(b=>b.onclick=()=>play(+b.dataset.i));
+ const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story(STORY.ending,map);
+ document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
+ app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
+ document.getElementById('cplog').onclick=copyLog;
+ const ib=document.getElementById('inst');if(ib)ib.onclick=()=>{if(window._bip){window._bip.prompt();window._bip=null;ib.remove()}};
+ document.getElementById('memo').onclick=()=>memoPage();
+ document.getElementById('chars').onclick=charsPage;
+ document.getElementById('anl').onclick=analysisPage;document.getElementById('anl2').onclick=analysisPage;
+ app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=(document.getElementById('mnote')||{}).value||'';moods=moods.filter(m=>m.d!==today());moods.push({d:today(),v:+b.dataset.m,n:n.trim().slice(0,200)});queue({type:'心情溫度',title:MOODS[+b.dataset.m-1][1],score:+b.dataset.m,note:n.trim().slice(0,200)});moods=moods.slice(-60);sv('anq-mood',moods);map()});
+ const rm=document.getElementById('remood');if(rm)rm.onclick=()=>{moods=moods.filter(m=>m.d!==today());sv('anq-mood',moods);map()};
+}
+
+function play(i){
+ const c=ALL[i],wk='w'+c.wi;
+ if(!seen[wk]){const w=STORY.worlds[c.wi];return story({title:`第 ${c.wi+1} 區｜${WORLDS[c.wi].name}`,lines:w.intro,bg:w.bg},()=>{markSeen(wk);play(i)})}
+ G={i,c,hearts:3,coins:0,found:new Set(),wrong:new Set(),fixOk:0,mood:'nervous',t0:Date.now(),hints:0,fx:{},who:'b',say:`這是我昨晚寫的${c.type}。阿梟督導說，霧裡藏了 ${Object.keys(c.errors).length} 個錯。我自己看不出來……陪我一起找好嗎？`};
+ draw(true);
+}
+function sents(c){return c.secs.flatMap(([,ss],a)=>ss.map((s,b)=>({...s,id:a+'_'+b})))}
+function draw(top){
+ const c=G.c,n=Object.keys(c.errors).length;const y=window.scrollY;
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button>
+  <span class="pill hearts" aria-label="愛心 ${G.hearts}">${'♥'.repeat(G.hearts)}<i>${'♥'.repeat(3-G.hearts)}</i></span>
+  <span class="pill coinpill">🪙 ${G.coins}</span><button class="btn soft" id="qm" style="min-height:36px;padding:4px 12px;font-size:14px" aria-label="叮嚀本">📒</button><button class="btn soft sos" style="min-height:36px;padding:4px 12px;font-size:14px">🆘</button><span class="pill">抓到 ${G.found.size} / ${n}</span></div>
+ <p class="note r" style="margin:4px 0 0">第 ${G.i+1} 關｜${esc(c.type)}</p>
+ <div class="talk"><div style="display:flex;align-items:flex-end">${owl(60)}${bunny(G.mood,56)}</div><div class="bubble"><b>${G.who==='b'?'我（小安）：':'阿梟督導：'}</b>${esc(G.say)}</div></div>
+ <div class="book"><div class="bh"><b>${esc(c.title)}</b><span class="note">我的紀錄本</span></div><p class="ref">${esc(c.ref)}</p>
+ ${c.secs.map(([h,ss],a)=>`<div class="sec">${esc(h)}</div>`+ss.map((s,b)=>{const id=a+'_'+b,hit=s.e&&G.found.has(s.e),no=G.wrong.has(id);
+  return`<button class="s ${hit?'hit':''} ${no?'no':''}" data-s="${id}" ${hit||no?'disabled':''}>${hit?`<svg class="ring ${G.just===s.e?'new':''}" viewBox="0 0 100 40" preserveAspectRatio="none" width="100%" height="100%" style="position:absolute;width:calc(100% + 12px);height:calc(100% + 8px)"><ellipse cx="50" cy="20" rx="48" ry="18" vector-effect="non-scaling-stroke" transform="rotate(-1 50 20)"/></svg>`:''}${esc(s.t)}</button>`}).join('')).join('')}
+ <div class="fogl" style="opacity:${(0.5*(1-G.found.size/n)).toFixed(2)}"></div></div>
+ <div class="tools"><button class="btn soft" id="hint" ${G.coins<2?'disabled':''}>💡 提示（2 金幣）</button></div>`;
+ if(G.say!==G.said){G.said=G.say;speak(G.who,G.say)}
+ if(top)window.scrollTo(0,0);else window.scrollTo(0,y);
+ document.getElementById('back').onclick=map;
+ document.getElementById('hint').onclick=hint;
+ document.getElementById('qm').onclick=()=>memoPage('',()=>draw(true));
+ app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
+ app.querySelectorAll('.s:not([disabled])').forEach(b=>b.onclick=()=>pick(b.dataset.s,b));
+}
+function pick(id,el){
+ const s=sents(G.c).find(x=>x.id===id);
+ if(!s.e){
+  G.wrong.add(id);G.hearts--;G.mood='nervous';heartBreak();
+  G.who='o';G.say=['這句其實沒問題。別被霧嚇到，先想清楚理由再下筆。','這句是對的，相信自己學過的東西。','先停一下，想想看錯在哪裡，再點。'][G.hearts%3];
+  el.classList.add('shake');setTimeout(()=>{if(G.hearts<=0)return end(false);draw()},350);return;
+ }
+ const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);G.lastXY=[r.left+r.width/2,r.top+r.height/2];
+ setTimeout(()=>fixModal(s),260);
+}
+function fixModal(s){
+ const c=G.c,x=c.errors[s.e];
+ const others=shuffle(Object.entries(c.errors).filter(([k])=>k!==s.e).map(([,v])=>v.fix)).slice(0,2);
+ const opts=shuffle([{t:x.fix,ok:1},...others.map(t=>({t,ok:0}))]);
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="sheet" role="dialog" aria-label="選出修正"><h3>抓到了！這句要怎麼改？</h3>
+  <p class="note" style="margin:0 0 6px">「${esc(s.t)}」</p>
+  ${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}<div id="res"></div></div>`;
+ document.body.appendChild(m);
+ m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  const o=opts[+b.dataset.k];m.querySelectorAll('.opt').forEach((e,k)=>{e.disabled=true;if(opts[k].ok)e.classList.add('right')});
+  G.fx[s.e]=o.ok?1:0;if(o.ok){G.coins++;G.fixOk++;const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,['#ffc23d','#ffe680'],12)}else b.classList.add('wrong');
+  G.found.add(s.e);G.just=s.e;
+  m.querySelector('#res').innerHTML=`<div class="why"><b>${o.ok?'答對了，金幣 +1！':'修正選錯了，看一下正確做法：'}</b><br><b>${esc(x.title)}</b>（${esc(x.sev)}風險）<br>${esc(x.why)}</div>
+   <div class="talk" style="margin-top:12px"><div>${bunny('nervous',56)}</div><div class="bubble"><b>那時候的我在想：</b>「${esc(x.think)}」<br><span class="note">原來霧是這樣來的。下次寫到這裡，我要記得停一下。</span></div></div>
+   <button class="btn" id="ok" style="width:100%;margin-top:10px">繼續</button>`;
+  speak('b','那時候的我在想：'+x.think);
+  const ok=m.querySelector('#ok');ok.focus();
+  ok.onclick=()=>{m.remove();const n=Object.keys(G.c.errors).length;
+   if(G.found.size>=n)return end(true);
+   G.mood=o.ok?'wow':'nervous';G.who='o';G.say=o.ok?'很好！霧散了一塊。還有別的嗎？':'沒關係，選錯也是學習。記住正確做法，繼續找。';draw();
+   if(o.ok&&G.lastXY){coinFly(innerWidth/2,innerHeight/2);const cp=document.querySelector('.coinpill');setTimeout(()=>cp&&cp.classList.add('bump'),650)}};
+ });
+}
+function hint(){
+ if(G.coins<2)return;
+ const left=sents(G.c).filter(s=>s.e&&!G.found.has(s.e));if(!left.length)return;
+ G.coins-=2;G.hints=(G.hints||0)+1;G.mood='nervous';G.who='o';G.say='提示：亮起來的這一段還藏著霧。';draw();
+ const sec=left[0].id.split('_')[0];
+ app.querySelectorAll(`.s[data-s^="${sec}_"]:not([disabled])`).forEach(e=>e.classList.add('show'));
+}
+function end(win){
+ const c=G.c,n=Object.keys(c.errors).length,wasDone=worldDone(c.wi),wasAll=allDone();
+ const stars=win?(G.hearts===3&&G.fixOk===n?3:G.hearts>=2?2:1):0;
+ if(win)prog[c.id]=Math.max(prog[c.id]||0,stars);sv('anq-prog',prog);logPlay(win,stars);
+ const next=G.i+1<ALL.length&&win?G.i+1:-1;
+ if(win)setTimeout(()=>confetti(stars*25),200);
+ window.scrollTo(0,0);
+ app.innerHTML=`<div class="end"><div class="hop" style="display:inline-block">${bunny(win?'wow':'sad',110)}</div>
+  <h2>${win?'過關！':'愛心用完了…'}</h2>
+  ${win?`<div class="big">${[0,1,2].map(k=>k<stars?`<span class="st" style="animation-delay:${.3+k*.35}s">★</span>`:`<i>★</i>`).join('')}</div><p>抓到 ${n} 個錯，修正選對 ${G.fixOk} 個，剩下 ${G.hearts} 顆愛心。</p>
+  <p class="note">${stars===3?'完美！沒有誤判、修正全對。':stars===2?'很棒！再少一點誤判、修正全對就三顆星。':'過關了！試著不誤判、修正全選對，拿更多星星。'}</p>`
+  :`<p>阿梟督導：「跌倒很正常。休息一下，再看一次。」</p>${(G.fails=(fails[c.id]=(fails[c.id]||0)+1))>=2?`<p>同一關卡兩次了，要不要先看答案，或找督導聊聊？<br><button class="btn soft sos" style="margin-top:8px">🆘 求救</button></p>`:''}<p class="note">點到沒錯的句子會扣愛心，先想清楚為什麼有錯再點。</p>`}
+  <div class="tools" style="justify-content:center">${win&&next>=0?`<button class="btn" id="nx">下一關 →</button>`:''}<button class="btn soft" id="again">再玩一次</button><button class="btn soft" id="mp">回地圖</button></div>
+  <div class="list"><p class="r" style="margin:16px 0 4px;font-size:18px">這一關的錯</p>${Object.values(c.errors).map(x=>`<div class="li"><b>${esc(x.title)}</b>（${esc(x.sev)}風險）<br><span class="note">修正：${esc(x.fix)}</span></div>`).join('')}</div></div>`;
+ const nx=document.getElementById('nx');if(nx)nx.onclick=()=>play(next);
+ document.getElementById('again').onclick=()=>play(G.i);
+ document.getElementById('mp').onclick=map;
+ app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
+ if(win&&!wasDone&&worldDone(c.wi)){const w=STORY.worlds[c.wi],after=()=>{if(!wasAll&&allDone())story(STORY.ending,map);else map()};
+  const t=app.querySelector('.tools');t.innerHTML=`<button class="btn" id="badge">領取徽章 ${w.icon}</button>`;
+  document.getElementById('badge').onclick=()=>story({title:`${WORLDS[c.wi].name}｜通關`,lines:w.clear,mood:'happy',btn:'回地圖',badge:w.icon,bg:w.bg},after);}
+}
+map();
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window._bip=e});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
