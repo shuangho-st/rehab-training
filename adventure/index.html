@@ -71,7 +71,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .hop{animation:hop .6s 2}
 .tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.tools .btn{flex:1}
 .modal{position:fixed;inset:0;background:rgba(20,30,28,.45);display:grid;place-items:end center;z-index:20;padding:12px}
-.sheet{width:min(560px,100%);background:var(--paper);border-radius:24px;padding:18px;max-height:88vh;overflow:auto;animation:up .25s}
+.sheet{width:min(560px,100%);background:var(--paper);border-radius:24px;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;max-height:85dvh;overflow:auto;animation:up .25s}
+body:has(.modal) #vbtn{display:none}
+.modal{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheet h3{font:400 21px "Huninn",sans-serif;margin:0 0 8px}
 .opt{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px;margin:8px 0;min-height:48px}
@@ -268,13 +270,13 @@ const HELP={
  life:{who:'生活輔導老師',name:'',contact:'',tip:'鹿鹿老師說：「生活、心情、人際或身體的困擾都可以談，不會影響成績。累了就來坐坐，不用有理由。」'}};
 function helpPanel(){
  const m=document.createElement('div');m.className='modal';
- const row=(h,label,av='')=>`<div class="li" style="display:flex;gap:10px;align-items:flex-start">${av?`<div>${av}</div>`:''}<div><b>${label}</b><br>找<b>${esc(h.who)}</b>：${h.name?esc(h.name):'<span class="note">（姓名，請督導填寫）</span>'}　${h.contact?esc(h.contact):'<span class="note">（聯絡方式，請督導填寫）</span>'}<br><span class="note">${esc(h.tip)}</span></div></div>`;
+ const row=(h,label,av='')=>`<div class="li" style="display:flex;gap:10px;align-items:flex-start">${av?`<div style="flex:none;width:56px;display:flex;justify-content:center;overflow:hidden">${av}</div>`:''}<div style="flex:1;min-width:0"><b>${label}</b><br>找<b>${esc(h.who)}</b>：${h.name?esc(h.name):'<span class="note">（姓名，請督導填寫）</span>'}<br>${h.contact?esc(h.contact):'<span class="note">（聯絡方式，請督導填寫）</span>'}<br><span class="note">${esc(h.tip)}</span></div></div>`;
  m.innerHTML=`<div class="sheet" role="dialog" aria-label="求救"><h3>需要幫忙嗎？</h3>
   <p class="note" style="margin:0 0 6px">求救不是失敗，是會照顧自己的治療師。選一個最接近你現在的狀況：</p>
   ${row(HELP.coach,'學習或報告卡住了',owl(44))}${row(HELP.life,'心情不好、壓力大、生活上有困難',deer(46))}
-  <div class="li"><b>現在很難受，需要有人陪</b><br>安心專線 <b>1925</b>（24 小時，免付費）　緊急狀況請撥 <b>119</b><br><span class="note">也可以直接告訴身邊信任的人。</span></div>
+  <div class="li"><b>現在很難受，需要有人陪</b><br>安心專線 <b>1925</b>（24 小時，免付費）<br>緊急狀況請撥 <b>119</b><br><span class="note">也可以直接告訴身邊信任的人。</span></div>
   <p class="r" style="margin:12px 0 4px">不知道怎麼開口？</p>
-  <textarea id="hmsg" style="width:100%;min-height:90px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)">老師您好，我是＿＿＿。最近＿＿＿＿＿＿，讓我有點卡住，想找時間跟您聊聊。請問您什麼時候方便？</textarea>
+  <textarea id="hmsg" style="width:100%;min-height:90px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)">老師您好，我是（名字）。最近（發生的事），讓我有點卡住，想找時間跟您聊聊。請問您什麼時候方便？</textarea>
   <div class="tools"><button class="btn" id="hcp">複製這段話</button><button class="btn soft" id="hx">關閉</button></div><p class="note" id="hok"></p></div>`;
  document.body.appendChild(m);
  m.querySelector('#hx').onclick=()=>m.remove();
