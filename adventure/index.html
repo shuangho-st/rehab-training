@@ -328,15 +328,17 @@ const allDone=()=>ALL.every(s=>(prog[s.id]||0)>0);
 /* 語音：用瀏覽器內建的中文語音朗讀，每個角色不同音高與語速 */
 /* 語音：優先用台灣腔（zh-TW）語音；Edge／Windows 的「自然」語音最像真人 */
 const VO={on:ld('anq-voice',true),ok:'speechSynthesis' in window,
- cfg:{b:{pitch:1.25,rate:1,pref:['HsiaoYu','曉雨','HsiaoChen','曉臻','Mei-Jia','美佳','Google 國語','Yating','Hanhan','Flo','Shelley','Sandy']},
-      o:{pitch:.8,rate:.92,pref:['YunJhe','雲哲','Zhiwei','Grandpa','Reed','Eddy','Rocko','Google 國語','HsiaoChen','Mei-Jia']},
-      d:{pitch:1.05,rate:.88,pref:['HsiaoChen','曉臻','Sandy','Grandma','Shelley','Mei-Jia','Google 國語','Yating','Hanhan']},
-      g:{pitch:1.05,rate:.95,pref:['HsiaoYu','曉雨','HsiaoChen','Mei-Jia','Google 國語','Yating','Hanhan']}}};
+ cfg:{b:{pitch:1.12,rate:1,pref:['HsiaoYu','曉雨','HsiaoChen','曉臻','Meijia','Mei-Jia','美佳','Google 國語','Yating','Hanhan','Flo','Shelley','Sandy']},
+      o:{pitch:.9,rate:.97,pref:['YunJhe','雲哲','Zhiwei','Grandpa','Reed','Eddy','Rocko','Google 國語','HsiaoChen','Mei-Jia']},
+      d:{pitch:1.02,rate:.95,pref:['HsiaoChen','曉臻','Sandy','Grandma','Shelley','Mei-Jia','Google 國語','Yating','Hanhan']},
+      g:{pitch:1,rate:.98,pref:['HsiaoYu','曉雨','HsiaoChen','Mei-Jia','Google 國語','Yating','Hanhan']}}};
 const isTW=v=>/^zh[-_](TW|Hant)/i.test(v.lang)||/台灣|臺灣|Taiwan/i.test(v.name);
 function twVoices(){return speechSynthesis.getVoices().filter(isTW)}
 function voiceFor(who){
  const all=twVoices();if(!all.length)return null;
- for(const n of VO.cfg[who].pref){const v=all.find(x=>x.name.includes(n));if(v)return v}
+ const hq=all.filter(x=>/Natural|Online|Enhanced|Premium|增強|高品質|優化/i.test(x.name)),pool=hq.length?hq:all;
+ for(const n of VO.cfg[who].pref){const v=pool.find(x=>x.name.includes(n));if(v)return v}
+ if(hq.length)return hq[0];
  return all.find(x=>/Natural|Online/i.test(x.name))||all[0]}
 function speak(who,text){
  if(!VO.ok)return;speechSynthesis.cancel();if(!VO.on||!text)return;
@@ -344,7 +346,8 @@ function speak(who,text){
  const u=new SpeechSynthesisUtterance(text.replace(/[「」『』〈〉]/g,''));
  u.lang='zh-TW';if(v)u.voice=v;
  const natural=v&&/Natural|Online/i.test(v.name);
- u.pitch=natural?1+(c.pitch-1)*.4:c.pitch;u.rate=c.rate;speechSynthesis.speak(u)}
+ const ios=/iphone|ipad|macintosh/i.test(navigator.userAgent)&&'ontouchend' in document;
+ u.pitch=natural?1+(c.pitch-1)*.4:ios?1+(c.pitch-1)*.5:c.pitch;u.rate=ios?Math.min(1,c.rate+.03):c.rate;speechSynthesis.speak(u)}
 function voiceBtn(){
  if(!VO.ok)return;let b=document.getElementById('vbtn');
  if(!b){b=document.createElement('button');b.id='vbtn';b.className='btn soft';b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:50;min-height:48px;padding:6px 14px;font-size:16px;box-shadow:0 4px 0 var(--line)';document.body.appendChild(b);
