@@ -143,7 +143,8 @@ body:has(.modal) #vbtn{display:none}
 .vnv{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#f6efe2}
 .vn.hasv .vnf{display:none}
 .vn.hasv .vnd{margin-top:22px}
-@media (max-width:700px){.vnv{aspect-ratio:4/5}.vn.hasv .vnd{margin-top:-34px}}
+.vsnd{position:absolute;right:12px;top:12px;z-index:4;border:0;border-radius:99px;padding:8px 14px;font-size:15px;background:rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+@media (max-width:700px){.vn.hasv{min-height:calc(100dvh - 60px);min-height:calc(100svh - 60px)}.vnv{flex:1 1 0;min-height:0;aspect-ratio:auto;height:0}.vn.hasv .vnd{margin-top:-34px}}
 .vn.hasv::before{display:none}
 .vn::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,250,240,0) 45%,rgba(255,250,240,.35));pointer-events:none}
 .vnt{position:absolute;top:12px;left:14px;margin:0;z-index:3;background:rgba(255,252,245,.85);padding:4px 12px;border-radius:999px;font-size:14px;color:var(--ink)}
@@ -176,7 +177,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let prog=ld('anq-prog',{}),seen=ld('anq-seen',{}),G=null;
 const STORY={
- prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],vpos:[10,41,41,44,41,31],lines:[
+ prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],vpos:[13,42,37,45,42,34],lines:[
   ['b','我叫小安，語言治療系四年級。高三那年奶奶中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
   ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有奶奶塞的平安符，還有一本全新的紀錄本。'],
   ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。'],
@@ -388,7 +389,7 @@ function story(st,then){
   const newScene=bg!==lastBg,newWho=who!==lastWho;
   const fig=who==='g'?`<img class="vnc side l" src="${ART.o}" alt=""><img class="vnc main" src="${ART.b}" alt="長大的小安"><img class="vnc side r" src="${ART.d}" alt="">`
    :`<img class="vnc main" src="${ART[who]}" alt="${NAME[who]}">`;
-  app.innerHTML=`<div class="vn ${newScene?'sc-in':''} ${vid?'hasv':''}" ${vid?'':`style="background-image:url('art/${bg}.png')"`}>${vid?`<video class="vnv" style="object-position:${(st.vpos||[])[k]??50}% 50%" src="video/${vid}.mp4" poster="video/${vid}.jpg" autoplay muted playsinline loop preload="auto"></video>`:''}
+  app.innerHTML=`<div class="vn ${newScene?'sc-in':''} ${vid?'hasv':''}" ${vid?'':`style="background-image:url('art/${bg}.png')"`}>${vid?`<video class="vnv" style="object-position:${(st.vpos||[])[k]??50}% 50%" src="video/${vid}.mp4" poster="video/${vid}.jpg" autoplay playsinline loop preload="auto"></video><button class="vsnd" id="vsnd" hidden>🔊 點一下開聲音</button>`:''}
    <p class="vnt r">${esc(st.title)}</p>
    ${st.badge&&last?`<div class="badgein vnb">${st.badge}</div>`:''}
    <div class="vnf ${newWho||newScene?'f-in':''}" ${vid?'hidden':''}>${fig}${who==='g'?'<span class="vntag">🎓 語言治療師</span>':''}</div>
@@ -396,6 +397,8 @@ function story(st,then){
     <div class="vnbar"><span class="note">${k+1} / ${st.lines.length}</span><button class="btn" id="nx">${last?(st.btn||'出發'):'下一步 ▸'}</button></div></div></div>`;
   lastBg=bg;lastWho=who;
   const b=document.getElementById('nx'),tw=document.getElementById('tw');b.focus();
+  const vv=app.querySelector('.vnv'),vs=document.getElementById('vsnd');
+  if(vv){vv.muted=false;vv.volume=.8;const pr=vv.play();if(pr)pr.catch(()=>{vv.muted=true;vv.play().catch(()=>{});if(vs){vs.hidden=false;vs.onclick=()=>{vv.muted=false;vv.play();vs.hidden=true}}})}
   /* 2026-12-29 使用者：不要配音、不要打字效果，整段文字直接淡入 */
   const delay=reduce?0:newScene?900:newWho?250:0,p=t.length,timer=null,step=()=>{};
   tw.classList.remove('caret');tw.textContent=t;tw.style.animation=reduce?'none':`txtin .7s ease ${delay}ms both`;
