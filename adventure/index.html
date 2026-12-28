@@ -132,6 +132,7 @@ body:has(.modal) #vbtn{display:none}
 @keyframes badge{from{transform:scale(0) rotateY(540deg)}}
 .chars>*{animation:slideIn .45s ease-out both}.chars>*:nth-child(2){animation-delay:.12s}
 @keyframes slideIn{from{opacity:0;transform:translateY(20px)}}
+@keyframes txtin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .caret::after{content:"▍";animation:blink2 .8s steps(1) infinite;color:var(--red)}
 @keyframes blink2{50%{opacity:0}}
 .coinpill.bump,.hearts.bump{animation:bump .4s}
@@ -142,6 +143,7 @@ body:has(.modal) #vbtn{display:none}
 .vnv{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#f6efe2}
 .vn.hasv .vnf{display:none}
 .vn.hasv .vnd{margin-top:22px}
+@media (max-width:700px){.vnv{aspect-ratio:4/5}.vn.hasv .vnd{margin-top:-34px}}
 .vn.hasv::before{display:none}
 .vn::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,250,240,0) 45%,rgba(255,250,240,.35));pointer-events:none}
 .vnt{position:absolute;top:12px;left:14px;margin:0;z-index:3;background:rgba(255,252,245,.85);padding:4px 12px;border-radius:999px;font-size:14px;color:var(--ink)}
@@ -174,7 +176,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let prog=ld('anq-prog',{}),seen=ld('anq-seen',{}),G=null;
 const STORY={
- prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],lines:[
+ prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],vpos:[10,41,41,44,41,31],lines:[
   ['b','我叫小安，語言治療系四年級。高三那年奶奶中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
   ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有奶奶塞的平安符，還有一本全新的紀錄本。'],
   ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。'],
@@ -349,7 +351,7 @@ function voiceFor(who){
 const vclean=t=>String(t).replace(/[「」『』〈〉]/g,'');
 const vkey=(who,t)=>{let h=0x811c9dc5;for(const ch of who+'|'+vclean(t)){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
 let AUD={},curAud=null;
-fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{};try{voiceBtn()}catch(e){}}).catch(()=>{});
+Promise.resolve(null).then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{};try{voiceBtn()}catch(e){}}).catch(()=>{});
 function stopVoice(){if(curAud){curAud.pause();curAud=null}if(VO.ok)speechSynthesis.cancel()}
 window.__voiceLines=()=>{const L=[],add=(w,t)=>L.push({who:w in VO.cfg?w:'b',text:vclean(t),key:vkey(w in VO.cfg?w:'b',t)});
  STORY.prologue.lines.forEach(([w,t])=>add(w,t));STORY.worlds.forEach(w=>[...w.intro,...w.clear].forEach(([a,t])=>add(a,t)));STORY.ending.lines.forEach(([w,t])=>add(w,t));
@@ -358,6 +360,7 @@ window.__voiceLines=()=>{const L=[],add=(w,t)=>L.push({who:w in VO.cfg?w:'b',tex
  ['這句其實沒問題。別被霧嚇到，先想清楚理由再下筆。','這句是對的，相信自己學過的東西。','先停一下，想想看錯在哪裡，再點。','很好！霧散了一塊。還有別的嗎？','沒關係，選錯也是學習。記住正確做法，繼續找。','提示：亮起來的這一段還藏著霧。'].forEach(t=>add('o',t));
  const seen=new Set();return L.filter(x=>!seen.has(x.key)&&seen.add(x.key))};
 function speak(who,text){
+ return; /* 配音已關閉（使用者 2026-12-29 決定） */
  stopVoice();if(!VO.on||!text)return;
  const k0=who in VO.cfg?who:'b',f=AUD[vkey(k0,text)];
  if(f){const a=new Audio('audio/'+f);curAud=a;a.play().catch(()=>{if(curAud===a){curAud=null;ttsSpeak(k0,text)}});return}
@@ -371,6 +374,7 @@ function ttsSpeak(who,text){
  const ios=/iphone|ipad|macintosh/i.test(navigator.userAgent)&&'ontouchend' in document;
  u.pitch=natural?1+(c.pitch-1)*.4:ios?1+(c.pitch-1)*.5:c.pitch;u.rate=ios?Math.min(1,c.rate+.03):c.rate;speechSynthesis.speak(u)}
 function voiceBtn(){
+ return; /* 配音已關閉 */
  if(!VO.ok)return;let b=document.getElementById('vbtn');
  if(!b){b=document.createElement('button');b.id='vbtn';b.className='btn soft';b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:50;min-height:48px;padding:6px 14px;font-size:16px;box-shadow:0 4px 0 var(--line)';document.body.appendChild(b);
   b.onclick=()=>{VO.on=!VO.on;sv('anq-voice',VO.on);if(!VO.on)stopVoice();voiceBtn()}}
@@ -384,7 +388,7 @@ function story(st,then){
   const newScene=bg!==lastBg,newWho=who!==lastWho;
   const fig=who==='g'?`<img class="vnc side l" src="${ART.o}" alt=""><img class="vnc main" src="${ART.b}" alt="長大的小安"><img class="vnc side r" src="${ART.d}" alt="">`
    :`<img class="vnc main" src="${ART[who]}" alt="${NAME[who]}">`;
-  app.innerHTML=`<div class="vn ${newScene?'sc-in':''} ${vid?'hasv':''}" ${vid?'':`style="background-image:url('art/${bg}.png')"`}>${vid?`<video class="vnv" src="video/${vid}.mp4" poster="video/${vid}.jpg" autoplay muted playsinline loop preload="auto"></video>`:''}
+  app.innerHTML=`<div class="vn ${newScene?'sc-in':''} ${vid?'hasv':''}" ${vid?'':`style="background-image:url('art/${bg}.png')"`}>${vid?`<video class="vnv" style="object-position:${(st.vpos||[])[k]??50}% 50%" src="video/${vid}.mp4" poster="video/${vid}.jpg" autoplay muted playsinline loop preload="auto"></video>`:''}
    <p class="vnt r">${esc(st.title)}</p>
    ${st.badge&&last?`<div class="badgein vnb">${st.badge}</div>`:''}
    <div class="vnf ${newWho||newScene?'f-in':''}" ${vid?'hidden':''}>${fig}${who==='g'?'<span class="vntag">🎓 語言治療師</span>':''}</div>
@@ -392,11 +396,10 @@ function story(st,then){
     <div class="vnbar"><span class="note">${k+1} / ${st.lines.length}</span><button class="btn" id="nx">${last?(st.btn||'出發'):'下一步 ▸'}</button></div></div></div>`;
   lastBg=bg;lastWho=who;
   const b=document.getElementById('nx'),tw=document.getElementById('tw');b.focus();
-  let p=reduce?t.length:0,timer=null;
-  const step=()=>{tw.textContent=t.slice(0,p);if(p<t.length){p++;timer=setTimeout(step,30)}else tw.classList.remove('caret')};
-  const delay=reduce?0:newScene?1100:newWho?350:0;
-  const sid=story.sid=(story.sid||0)+1;
-  setTimeout(()=>{if(story.sid!==sid)return;speak(who,t);if(p<t.length)step()},delay);
+  /* 2026-12-29 使用者：不要配音、不要打字效果，整段文字直接淡入 */
+  const delay=reduce?0:newScene?900:newWho?250:0,p=t.length,timer=null,step=()=>{};
+  tw.classList.remove('caret');tw.textContent=t;tw.style.animation=reduce?'none':`txtin .7s ease ${delay}ms both`;
+  story.sid=(story.sid||0)+1;
   if(st.badge&&last)setTimeout(()=>confetti(60),300);
   b.onclick=()=>{if(p<t.length){clearTimeout(timer);p=t.length;step();return}story.sid++;stopVoice();if(last)then();else{k++;show()}}};
  show();
