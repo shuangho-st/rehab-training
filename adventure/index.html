@@ -172,7 +172,7 @@ const STORY={
  prologue:{title:'序章｜紅字的早晨',bg:'dorm',lines:[
   ['b','我叫小安，語言治療系四年級。高三那年阿嬤中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
   ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有阿嬤塞的平安符，還有一本全新的紀錄本。'],
-  ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。霧裡都是我寫的「我以為」「應該沒關係」「課本好像是這樣寫」。'],
+  ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。'],
   ['o','我是阿梟，接下來這段時間是你的督導。紅字不是否定你，是地圖。我們一起把霧找出來。'],
   ['d','我是鹿鹿老師，負責生活輔導。累了、難過了，或只是想找人說說話，隨時來找我，不用有理由。'],
   ['b','三個區域、八道關卡。我不知道自己做不做得到，但我想成為一個獨立、堅強、有專業的治療師。好，出發吧！']]},
@@ -340,10 +340,27 @@ function voiceFor(who){
  for(const n of VO.cfg[who].pref){const v=pool.find(x=>x.name.includes(n));if(v)return v}
  if(hq.length)return hq[0];
  return all.find(x=>/Natural|Online/i.test(x.name))||all[0]}
+/* 預錄音檔（Google 雲端語音產生，見 tools/tts_adventure.py）；沒有音檔才用裝置內建語音 */
+const vclean=t=>String(t).replace(/[「」『』〈〉]/g,'');
+const vkey=(who,t)=>{let h=0x811c9dc5;for(const ch of who+'|'+vclean(t)){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+let AUD={},curAud=null;
+fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{}}).catch(()=>{});
+function stopVoice(){if(curAud){curAud.pause();curAud=null}if(VO.ok)speechSynthesis.cancel()}
+window.__voiceLines=()=>{const L=[],add=(w,t)=>L.push({who:w in VO.cfg?w:'b',text:vclean(t),key:vkey(w in VO.cfg?w:'b',t)});
+ STORY.prologue.lines.forEach(([w,t])=>add(w,t));STORY.worlds.forEach(w=>[...w.intro,...w.clear].forEach(([a,t])=>add(a,t)));STORY.ending.lines.forEach(([w,t])=>add(w,t));
+ REAL.forEach(q=>q.story.forEach(([w,t])=>add(w,t)));
+ ALL.forEach(c=>{add('b',`這是我昨晚寫的${c.type}。阿梟督導說，霧裡藏了 ${Object.keys(c.errors).length} 個錯。我自己看不出來……陪我一起找好嗎？`);Object.values(c.errors).forEach(x=>add('b','那時候的我在想：'+x.think))});
+ ['這句其實沒問題。別被霧嚇到，先想清楚理由再下筆。','這句是對的，相信自己學過的東西。','先停一下，想想看錯在哪裡，再點。','很好！霧散了一塊。還有別的嗎？','沒關係，選錯也是學習。記住正確做法，繼續找。','提示：亮起來的這一段還藏著霧。'].forEach(t=>add('o',t));
+ const seen=new Set();return L.filter(x=>!seen.has(x.key)&&seen.add(x.key))};
 function speak(who,text){
- if(!VO.ok)return;speechSynthesis.cancel();if(!VO.on||!text)return;
+ stopVoice();if(!VO.on||!text)return;
+ const k0=who in VO.cfg?who:'b',f=AUD[vkey(k0,text)];
+ if(f){const a=new Audio('audio/'+f);curAud=a;a.play().catch(()=>{if(curAud===a){curAud=null;ttsSpeak(k0,text)}});return}
+ ttsSpeak(k0,text)}
+function ttsSpeak(who,text){
+ if(!VO.ok)return;
  const key=who in VO.cfg?who:'b',c=VO.cfg[key],v=voiceFor(key);
- const u=new SpeechSynthesisUtterance(text.replace(/[「」『』〈〉]/g,''));
+ const u=new SpeechSynthesisUtterance(vclean(text));
  u.lang='zh-TW';if(v)u.voice=v;
  const natural=v&&/Natural|Online/i.test(v.name);
  const ios=/iphone|ipad|macintosh/i.test(navigator.userAgent)&&'ontouchend' in document;
@@ -351,8 +368,8 @@ function speak(who,text){
 function voiceBtn(){
  if(!VO.ok)return;let b=document.getElementById('vbtn');
  if(!b){b=document.createElement('button');b.id='vbtn';b.className='btn soft';b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:50;min-height:48px;padding:6px 14px;font-size:16px;box-shadow:0 4px 0 var(--line)';document.body.appendChild(b);
-  b.onclick=()=>{VO.on=!VO.on;sv('anq-voice',VO.on);if(!VO.on)speechSynthesis.cancel();voiceBtn()}}
- const tw=twVoices().length;b.textContent=VO.on?(tw?'🔊 配音開':'🔊 配音開 ⚠️'):'🔇 配音關';b.title=tw?twVoices().map(v=>v.name).join('、'):'可在 Windows 設定 > 時間與語言 > 語音 新增「中文（台灣）」語音，或改用 Edge／Mac／手機開啟';b.setAttribute('aria-pressed',VO.on)}
+  b.onclick=()=>{VO.on=!VO.on;sv('anq-voice',VO.on);if(!VO.on)stopVoice();voiceBtn()}}
+ const tw=twVoices().length||Object.keys(AUD).length;b.textContent=VO.on?(tw?'🔊 配音開':'🔊 配音開 ⚠️'):'🔇 配音關';b.title=tw?twVoices().map(v=>v.name).join('、'):'可在 Windows 設定 > 時間與語言 > 語音 新增「中文（台灣）」語音，或改用 Edge／Mac／手機開啟';b.setAttribute('aria-pressed',VO.on)}
 if(VO.ok){speechSynthesis.onvoiceschanged=()=>voiceBtn();setTimeout(voiceBtn,0)}
 const ART={b:'art/xiaoan.png',o:'art/owl.png',d:'art/deer.png'},NAME={b:'我（小安）',o:'阿梟督導',d:'鹿鹿老師',g:'長大的我'};
 function story(st,then){
@@ -376,7 +393,7 @@ function story(st,then){
   const sid=story.sid=(story.sid||0)+1;
   setTimeout(()=>{if(story.sid!==sid)return;speak(who,t);if(p<t.length)step()},delay);
   if(st.badge&&last)setTimeout(()=>confetti(60),300);
-  b.onclick=()=>{if(p<t.length){clearTimeout(timer);p=t.length;step();return}story.sid++;if(VO.ok)speechSynthesis.cancel();if(last)then();else{k++;show()}}};
+  b.onclick=()=>{if(p<t.length){clearTimeout(timer);p=t.length;step();return}story.sid++;stopVoice();if(last)then();else{k++;show()}}};
  show();
 }
 const ALL=WORLDS.flatMap((w,wi)=>w.stages.map((s,si)=>({...s,wi,si})));
@@ -536,7 +553,7 @@ function analysisText(){
  return L.join('\n');
 }
 function analysisPage(){
- if(VO.ok)speechSynthesis.cancel();window.scrollTo(0,0);
+ stopVoice();window.scrollTo(0,0);
  {const k='anq-an-sent',t=analysisText();if(ld(k,'')!==t){sv(k,t);queue({type:'學習分析',title:'學習分析',note:t})}}
  const S=stats(),fxp=pct(...S.fxAll),done=COURSES.filter(([id])=>courseStatus(id)[0]==='已完成').length,part=COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').length;
  const tile=(v,l)=>`<div style="background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center"><b style="font-size:22px">${v}</b><br><span class="note">${l}</span></div>`;
@@ -566,7 +583,7 @@ function analysisPage(){
   try{navigator.clipboard.writeText(t).then(()=>show('已複製，可以貼到 LINE 或 email 給督導。'),()=>show('請選取下面的文字複製。'))}catch(e){show('請選取下面的文字複製。')}};
 }
 function map(){
- if(VO.ok)speechSynthesis.cancel();
+ stopVoice();
  if(!me)return regPage(map);
  if(!seen.pro){return story(STORY.prologue,()=>{markSeen('pro');map()})}
  window.scrollTo(0,0);
