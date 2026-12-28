@@ -138,6 +138,11 @@ body:has(.modal) #vbtn{display:none}
 @keyframes bump{50%{transform:scale(1.25)}}
 .steam{animation:steam 2.4s ease-in-out infinite}@keyframes steam{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 .vn{position:relative;margin-top:6px;border-radius:24px;overflow:hidden;min-height:min(86vh,720px);background:#f6efe2 center/cover no-repeat;box-shadow:0 6px 0 var(--line);display:flex;flex-direction:column;justify-content:flex-end}
+.vn.hasv{min-height:0;justify-content:flex-start;background:#f6efe2}
+.vnv{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#f6efe2}
+.vn.hasv .vnf{display:none}
+.vn.hasv .vnd{margin-top:22px}
+.vn.hasv::before{display:none}
 .vn::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,250,240,0) 45%,rgba(255,250,240,.35));pointer-events:none}
 .vnt{position:absolute;top:12px;left:14px;margin:0;z-index:3;background:rgba(255,252,245,.85);padding:4px 12px;border-radius:999px;font-size:14px;color:var(--ink)}
 .vnb{position:absolute;top:44px;left:0;right:0;z-index:3;text-align:center}
@@ -169,7 +174,7 @@ const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let prog=ld('anq-prog',{}),seen=ld('anq-seen',{}),G=null;
 const STORY={
- prologue:{title:'序章｜紅字的早晨',bg:'dorm',lines:[
+ prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],lines:[
   ['b','我叫小安，語言治療系四年級。高三那年奶奶中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
   ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有奶奶塞的平安符，還有一本全新的紀錄本。'],
   ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。'],
@@ -344,7 +349,7 @@ function voiceFor(who){
 const vclean=t=>String(t).replace(/[「」『』〈〉]/g,'');
 const vkey=(who,t)=>{let h=0x811c9dc5;for(const ch of who+'|'+vclean(t)){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
 let AUD={},curAud=null;
-fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{}}).catch(()=>{});
+fetch('audio/index.json').then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{};try{voiceBtn()}catch(e){}}).catch(()=>{});
 function stopVoice(){if(curAud){curAud.pause();curAud=null}if(VO.ok)speechSynthesis.cancel()}
 window.__voiceLines=()=>{const L=[],add=(w,t)=>L.push({who:w in VO.cfg?w:'b',text:vclean(t),key:vkey(w in VO.cfg?w:'b',t)});
  STORY.prologue.lines.forEach(([w,t])=>add(w,t));STORY.worlds.forEach(w=>[...w.intro,...w.clear].forEach(([a,t])=>add(a,t)));STORY.ending.lines.forEach(([w,t])=>add(w,t));
@@ -375,14 +380,14 @@ const ART={b:'art/xiaoan.png',o:'art/owl.png',d:'art/deer.png'},NAME={b:'我（�
 function story(st,then){
  let k=0,lastBg='',lastWho='';window.scrollTo(0,0);
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const show=()=>{const [who,t,lbg]=st.lines[k],last=k===st.lines.length-1,bg=lbg||st.bg||'dorm';
+ const show=()=>{const [who,t,lbg]=st.lines[k],last=k===st.lines.length-1,vid=st.vids&&st.vids[k],bg=vid?'v:'+vid:(lbg||st.bg||'dorm');
   const newScene=bg!==lastBg,newWho=who!==lastWho;
   const fig=who==='g'?`<img class="vnc side l" src="${ART.o}" alt=""><img class="vnc main" src="${ART.b}" alt="長大的小安"><img class="vnc side r" src="${ART.d}" alt="">`
    :`<img class="vnc main" src="${ART[who]}" alt="${NAME[who]}">`;
-  app.innerHTML=`<div class="vn ${newScene?'sc-in':''}" style="background-image:url('art/${bg}.png')">
+  app.innerHTML=`<div class="vn ${newScene?'sc-in':''} ${vid?'hasv':''}" ${vid?'':`style="background-image:url('art/${bg}.png')"`}>${vid?`<video class="vnv" src="video/${vid}.mp4" poster="video/${vid}.jpg" autoplay muted playsinline loop preload="auto"></video>`:''}
    <p class="vnt r">${esc(st.title)}</p>
    ${st.badge&&last?`<div class="badgein vnb">${st.badge}</div>`:''}
-   <div class="vnf ${newWho||newScene?'f-in':''}">${fig}${who==='g'?'<span class="vntag">🎓 語言治療師</span>':''}</div>
+   <div class="vnf ${newWho||newScene?'f-in':''}" ${vid?'hidden':''}>${fig}${who==='g'?'<span class="vntag">🎓 語言治療師</span>':''}</div>
    <div class="vnd ${newScene?'d-in':''}"><b class="vnn">${NAME[who]}</b><div id="tw" class="caret"></div>
     <div class="vnbar"><span class="note">${k+1} / ${st.lines.length}</span><button class="btn" id="nx">${last?(st.btn||'出發'):'下一步 ▸'}</button></div></div></div>`;
   lastBg=bg;lastWho=who;
