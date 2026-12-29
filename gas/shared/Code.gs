@@ -52,6 +52,7 @@ function doPost(e) {
 // 換裝置時接回進度：?action=progress&course=課程&name=姓名
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.action === 'overview') return json_(overview_(p));
   if (p.action !== 'progress' || !p.name) return json_({ ok: true, service: 'st-intern-courses' });
   const name = clean_(p.name), course = clean_(p.course);
   const lessons = {}, quiz = {}, sims = {};
@@ -115,6 +116,44 @@ function updateSummary_(course) {
     sh.getRange(2, 4, out.length - 1, 1).setNumberFormat('0%');
     sh.getRange(2, 8, out.length - 1, 2).setNumberFormat('yyyy/mm/dd hh:mm');
   }
+}
+
+// 教師總覽：要帶指令碼屬性 TEACHER_KEY 的密碼才給資料（心情內容屬敏感資料）
+function overview_(p) {
+  const key = PropertiesService.getScriptProperties().getProperty('TEACHER_KEY');
+  if (!key || String(p.key || '') !== key) return { ok: false, error: 'key' };
+  const since = new Date(Date.now() - 120 * 864e5), people = {};
+  readLogFull_().forEach(r => {
+    if (!r.name) return;
+    const u = people[r.name] || (people[r.name] = { role: '', last: null, moods: [], alerts: [], game: [], tasks: {}, coach: [], start: '', courses: {}, logs: 0, sec: 0 });
+    if (r.role) u.role = r.role;
+    if (r.ts && (!u.last || r.ts > u.last)) u.last = r.ts;
+    const t = r.ts ? r.ts.getTime() : 0, recent = r.ts && r.ts >= since;
+    if (r.type === '心情溫度' && recent) u.moods.push({ t: t, s: Number(r.score) || 0, note: r.note.slice(0, 300) });
+    else if ((r.type === '求救通知' || r.type === '心情提醒') && recent) u.alerts.push({ t: t, type: r.type, title: r.title, note: r.note.slice(0, 300) });
+    else if (r.type === '每日課表') u.start = r.note.slice(0, 10);
+    else if (r.type === '現實任務') u.tasks[r.lesson] = { t: t, title: r.title, done: Number(r.score) || 0, n: Number(r.n) || 0, note: r.note.slice(0, 300) };
+    else if (r.type === '模擬個案' && r.domain === 'AI回饋練習') u.coach.push({ t: t, title: r.title, score: Number(r.score) || 0 });
+    else if (r.type === '模擬個案' && r.course === '小安的紀錄大冒險') u.game.push({ t: t, id: r.lesson, title: r.title, area: r.domain, score: Number(r.score) || 0 });
+    else if (r.type === '觀察日誌') u.logs++;
+    if (r.type === '單元完成' || (r.type === '模擬個案' && r.course !== '小安的紀錄大冒險')) {
+      const c = u.courses[r.course] || (u.courses[r.course] = { L: {}, S: {}, last: 0 });
+      if (r.type === '單元完成') { c.L[r.lesson] = 1; u.sec += Number(r.sec) || 0; } else c.S[r.lesson] = Math.max(c.S[r.lesson] || 0, Number(r.score) || 0);
+      c.last = Math.max(c.last, t);
+    }
+  });
+  Object.keys(people).forEach(n => { const u = people[n]; u.last = u.last ? u.last.getTime() : 0; Object.keys(u.courses).forEach(k => u.courses[k].L = Object.keys(u.courses[k].L)); });
+  return { ok: true, now: Date.now(), people: people };
+}
+
+function readLogFull_() {
+  const sh = logSheet_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, LOG_HEAD.length).getValues().map(v => ({
+    ts: v[2] instanceof Date ? v[2] : (v[1] instanceof Date ? v[1] : null),
+    course: String(v[3]), name: String(v[4]), role: String(v[5]), type: String(v[6]), domain: String(v[7]), lesson: String(v[8]), title: String(v[9]),
+    n: v[14], sec: v[15], score: v[18], note: String(v[19] || '')
+  }));
 }
 
 function readLog_() {
