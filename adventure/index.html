@@ -337,6 +337,7 @@ function memoPage(filter='',back=map){
  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const x=memo.items.find(i=>i.t===+b.dataset.d);x.done=!x.done;saveMemo();memoPage(filter,back)});
  app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{memo.items=memo.items.filter(i=>i.t!==+b.dataset.x);saveMemo();memoPage(filter,back)});
 }
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-play]');if(a){e.preventDefault();play(+a.dataset.play)}});
 const markSeen=k=>{seen[k]=1;sv('anq-seen',seen)};
 const worldDone=wi=>WORLDS[wi].stages.every(s=>(prog[s.id]||0)>0);
 const allDone=()=>ALL.every(s=>(prog[s.id]||0)>0);
@@ -563,6 +564,8 @@ const LES={"aac":{"p":"aac","L":[["a1","輔助溝通的類型"],["a2","適用對
 /* 每週要讀的課程（督導可調整）；每週的單元平均分到週一到週五 */
 const PLAN=[[1,['foundations']],[2,['dysphagia']],[3,['dysphagia-tx']],[4,['instrumental']],[5,['aphasia']],[6,['aphasia','strategy-goal']],[7,['motor-speech']],[8,['dysarthria-plan','neurogenic-fluency']],[9,['aphasia-aac']],
  [10,['head-neck']],[11,['tracheostomy']],[12,['cognitive-communication']],[13,['voice']],[14,['aac']],[15,['elderly-care']],[16,['interprofessional']],[17,['evidence']],[18,['capstone']]];
+/* 小安關卡排進和它主題相同的那一週 */
+const STAGE_WEEK={au1:2,au2:2,au3:2,w1:3,w2:3,w5:3,w3:6,w4:7};
 const COURSE_NAME_OF=id=>(COURSES.find(c=>c[0]===id)||[id,id])[1];
 function planItems(){/* 依週次展開成每天的項目 */
  const days=[],used={};
@@ -571,9 +574,10 @@ function planItems(){/* 依週次展開成每天的項目 */
    const L=c.L,per=Math.ceil(L.length/share),part=L.slice((k-1)*per,k*per);
    part.forEach(([lid,t])=>items.push({c:id,l:lid,t}));
    if(k===share&&c.C.length)items.push({c:id,sim:1,t:'完成模擬個案（每個 80 分以上）'})});
+  ALL.filter(x=>STAGE_WEEK[x.id]===w).forEach(x=>items.push({g:x.id,t:x.title}));
   for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b)})}});
  return days}
-function itemDone(x){const c=LES[x.c];if(x.sim){const sm=simMap(x.c);return c.C.every(id=>sm[id]&&sm[id].best>=80)}return !!doneMap(x.c)[x.l]}
+function itemDone(x){if(x.g)return (prog[x.g]||0)>0;const c=LES[x.c];if(x.sim){const sm=simMap(x.c);return c.C.every(id=>sm[id]&&sm[id].best>=80)}return !!doneMap(x.c)[x.l]}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function workdayIndex(start,now){/* 從開始日算第幾個工作天（週一到週五），開始日當天＝0 */
  const a=new Date(start+'T00:00:00'),b=new Date(ymd(now)+'T00:00:00');if(b<a)return -1;let n=0;
@@ -582,7 +586,7 @@ function workdayIndex(start,now){/* 從開始日算第幾個工作天（週一�
 function todayPlan(){const st=ld('anq-start','');if(!st)return null;const days=planItems(),i=workdayIndex(st,new Date());
  if(i<0)return{st,i,today:null,late:[],days};const today=days[Math.min(i,days.length-1)];
  const late=days.slice(0,Math.min(i,days.length)).flatMap(d=>d.items).filter(x=>!itemDone(x));return{st,i,today,late,days}}
-function itemRow(x){const ok=itemDone(x);return`<a class="li" href="${CURL(x.c)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>${esc(COURSE_NAME_OF(x.c))}</b>｜${esc(x.t)}</a>`}
+function itemRow(x){const ok=itemDone(x);if(x.g)return`<a class="li" href="#" data-play="${ALL.findIndex(s=>s.id===x.g)}" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>🎮 小安關卡</b>｜${esc(x.t)}</a>`;return`<a class="li" href="${CURL(x.c)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>${esc(COURSE_NAME_OF(x.c))}</b>｜${esc(x.t)}</a>`}
 function planCard(){const P=todayPlan();
  if(!P)return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📅 每日課表</b><p>設定實習開始日，就會排出每天要讀的線上課程。</p><button class="btn soft" id="plango" style="min-height:40px">設定開始日</button></div></section>`;
  const t=P.today,left=t?t.items.filter(x=>!itemDone(x)).length:0;

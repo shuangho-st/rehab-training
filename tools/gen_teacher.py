@@ -13,7 +13,7 @@ for d in (root).iterdir():
         if m: cname[d.name] = m.group(1)
 t = (root / 'tools/teacher_template.html').read_text(encoding='utf-8')
 t = (t.replace('__API__', api).replace('__COURSES__', grab('COURSES')).replace('__LES__', grab('LES'))
-      .replace('__PLAN__', grab('PLAN')).replace('__CNAME__', json.dumps(cname, ensure_ascii=False))
+      .replace('__PLAN__', grab('PLAN')).replace('__STAGEWEEK__', grab('STAGE_WEEK')).replace('__CNAME__', json.dumps(cname, ensure_ascii=False))
       .replace('__WORLDS__', json.dumps([[w['name'], [[s['id'], s['title']] for s in w['stages']]] for w in worlds], ensure_ascii=False)))
 (root / 'teacher/index.html').write_text(t, encoding='utf-8')
 print('ok', len(cname), 'courses')

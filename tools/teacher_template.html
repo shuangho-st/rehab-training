@@ -54,12 +54,14 @@ function planItems(){const days=[],used={};
    const L=c.L,per=Math.ceil(L.length/share),part=L.slice((k-1)*per,k*per);
    part.forEach(([lid,t])=>items.push({c:id,l:lid,t}));
    if(k===share&&c.C.length)items.push({c:id,sim:1,t:'完成模擬個案'})});
+  WORLDS.flatMap(x=>x[1]).filter(([sid])=>STAGE_WEEK[sid]===w).forEach(([sid,t])=>items.push({g:sid,t}));
   for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b)})}});
  return days}
 function workdayIndex(start,now){const a=new Date(start+'T00:00:00'),b=new Date(ymd(now)+'T00:00:00');if(b<a)return -1;let n=0;
  for(const t=new Date(a);t<b;t.setDate(t.getDate()+1)){const g=t.getDay();if(g&&g<6)n++}const g=b.getDay();return g===0||g===6?n-1:n}
+const STAGE_WEEK=__STAGEWEEK__;
 const crsOf=(u,id)=>u.courses[CNAME[id]]||{L:[],S:{}};
-function itemDone(u,x){const c=crsOf(u,x.c);if(x.sim)return LES[x.c].C.every(k=>(c.S[k]||0)>=80);return c.L.includes(x.l)}
+function itemDone(u,x){if(x.g)return u.game.some(g=>g.id===x.g&&g.score>0);const c=crsOf(u,x.c);if(x.sim)return LES[x.c].C.every(k=>(c.S[k]||0)>=80);return c.L.includes(x.l)}
 function plan(u){if(!u.start)return null;const days=planItems(),i=Math.min(workdayIndex(u.start,new Date()),days.length-1);if(i<0)return{pre:1};
  const today=days[i],past=days.slice(0,i).flatMap(d=>d.items);
  return{week:today.w,day:today.d+1,today:today.items,tDone:today.items.filter(x=>itemDone(u,x)).length,behind:past.filter(x=>!itemDone(u,x)),pastN:past.length,
@@ -125,7 +127,7 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  <div class="card">${!p?'<span class="sub">學員還沒在小安 App 設定實習開始日。</span>':p.pre?'<span class="sub">還沒到開始日。</span>':`
   <div class="row"><span>今天</span><b>第 ${p.week} 週第 ${p.day} 天，完成 ${p.tDone}/${p.today.length}</b></div>
   <div class="row"><span>到昨天為止</span><b>應完成 ${p.pastN} 個，還有 ${p.behind.length} 個沒完成</b></div>
-  ${p.today.length?`<div style="margin:6px 0 2px" class="sub">今天的單元</div>${p.today.map(x=>`<div>${itemDone(u,x)?'✅':'⬜'} ${esc(COURSES.find(c=>c[0]===x.c)[1])}｜${esc(x.t)}</div>`).join('')}`:''}
+  ${p.today.length?`<div style="margin:6px 0 2px" class="sub">今天的單元</div>${p.today.map(x=>`<div>${itemDone(u,x)?'✅':'⬜'} ${x.g?'🎮 小安關卡':esc(COURSES.find(c=>c[0]===x.c)[1])}｜${esc(x.t)}</div>`).join('')}`:''}
   <details style="margin-top:8px"><summary>每週進度</summary><table><tr><th>週</th><th>課程</th><th>完成</th></tr>${p.weeks.map(w=>`<tr style="${w.w===p.week?'background:#fff4e3':''}"><td>${w.w}</td><td>${w.cs.map(id=>esc(COURSES.find(c=>c[0]===id)[1])).join('、')}</td><td style="min-width:120px"><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:${w.n?100*w.done/w.n:0}%"></i></div>${w.done}/${w.n}</div></td></tr>`).join('')}</table></details>`}</div>
 
  <h2>線上課程</h2>
