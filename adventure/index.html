@@ -417,7 +417,7 @@ function story(st,then){
 const ALL=WORLDS.flatMap((w,wi)=>w.stages.map((s,si)=>({...s,wi,si})));
 /* 老師測試：網址加 ?test=1 全部關卡解鎖（?test=0 關閉） */
 const TEST=(()=>{try{if(/[?&]test=1/.test(location.search))localStorage.setItem('anq-test','1');if(/[?&]test=0/.test(location.search))localStorage.removeItem('anq-test');return localStorage.getItem('anq-test')==='1'}catch(e){return false}})();
-const unlocked=i=>TEST||i===0||(prog[ALL[i-1].id]||0)>0;
+const unlocked=i=>true;/* 12/29 組長決定：全部學員都可自由選關 */
 
 /* 小安：穿白袍的兔子。mood: happy / nervous / sad / wow */
 function bunny(mood='happy',size=96,grown=false){
@@ -619,7 +619,7 @@ function advice(S){
  weak.filter(([,r])=>r<0.8).slice(0,2).forEach(([k,r])=>{const c=THEME_COURSE[k].map(id=>COURSES.find(x=>x[0]===id)).find(x=>courseStatus(x[0])[0]!=='已完成');
   out.push(`「${THEMES[k][0]}」修正正確率 ${Math.round(r*100)}%，${c?`建議接著上「<a href="${CURL(c[0])}" target="_blank" rel="noopener">${c[1]}</a>」`:'相關課程都完成了，建議找督導一起看錯在哪'}。`)});
  COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').forEach(([id,name])=>out.push(`「<a href="${CURL(id)}" target="_blank" rel="noopener">${name}</a>」做到 ${courseStatus(id)[2].done}/${courseStatus(id)[2].total}，把剩下的完成。`));
- if(S.cleared<ALL.length)out.push(`冒險還有 ${ALL.length-S.cleared} 關沒過，下一關是「${esc((ALL.find(s=>!(prog[s.id]>0))||{}).title||'')}」。`);
+ if(S.cleared<ALL.length)out.push(`冒險還有 ${ALL.length-S.cleared} 關沒過，可以先挑「${esc((ALL.find(s=>!(prog[s.id]>0))||{}).title||'')}」。`);
  if(!out.length)out.push('目前沒有明顯弱項，繼續保持，可以挑戰把每關都拿三顆星。');
  return out;
 }
