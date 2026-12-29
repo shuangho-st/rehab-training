@@ -128,7 +128,7 @@ function overview_(p) {
   const since = new Date(Date.now() - 120 * 864e5), people = {};
   readLogFull_().forEach(r => {
     if (!r.name) return;
-    const u = people[r.name] || (people[r.name] = { role: '', last: null, moods: [], alerts: [], game: [], tasks: {}, coach: [], start: '', courses: {}, logs: 0, sec: 0 });
+    const u = people[r.name] || (people[r.name] = { role: '', last: null, moods: [], alerts: [], game: [], tasks: {}, coach: [], start: '', courses: {}, logs: 0, sec: 0, ct: {} });
     if (r.role) u.role = r.role;
     if (r.ts && (!u.last || r.ts > u.last)) u.last = r.ts;
     const t = r.ts ? r.ts.getTime() : 0, recent = r.ts && r.ts >= since;
@@ -139,13 +139,15 @@ function overview_(p) {
     else if (r.type === '模擬個案' && r.domain === 'AI回饋練習') u.coach.push({ t: t, title: r.title, score: Number(r.score) || 0 });
     else if (r.type === '模擬個案' && r.course === '小安的紀錄大冒險') u.game.push({ t: t, id: r.lesson, title: r.title, area: r.domain, score: Number(r.score) || 0 });
     else if (r.type === '觀察日誌') u.logs++;
+    else if (r.type === '自訂任務') u.ct[r.lesson] = Number(r.score) === 0 ? 0 : 1;
+    else if (r.type === '研究同意') u.consent = Number(r.score) ? 1 : 0;
     if (r.type === '單元完成' || (r.type === '模擬個案' && r.course !== '小安的紀錄大冒險')) {
       const c = u.courses[r.course] || (u.courses[r.course] = { L: {}, S: {}, last: 0 });
       if (r.type === '單元完成') { c.L[r.lesson] = 1; u.sec += Number(r.sec) || 0; } else c.S[r.lesson] = Math.max(c.S[r.lesson] || 0, Number(r.score) || 0);
       c.last = Math.max(c.last, t);
     }
   });
-  const C = cfgAll_(); Object.keys(C).forEach(n => { if (people[n]) people[n].cfg = C[n]; });
+  const C = cfgAll_(); Object.keys(C).forEach(n => { if (people[n]) { people[n].cfg = C[n]; if (C[n].start) people[n].start = C[n].start; } });
   Object.keys(people).forEach(n => { const u = people[n]; u.last = u.last ? u.last.getTime() : 0; Object.keys(u.courses).forEach(k => u.courses[k].L = Object.keys(u.courses[k].L)); });
   return { ok: true, now: Date.now(), people: people };
 }
@@ -518,6 +520,8 @@ function morningText_(name, u) {
   if (!p) return `早安 ${name}！你還沒在小安 App 設定實習開始日，設定後就會排出每天的課表。\n${APP_URL}`;
   if (p.pre) return `早安 ${name}！實習還沒開始，先好好休息。`;
   const lines = [`早安 ${name} ☀️ 今天是第 ${p.w} 週第 ${p.d} 天`];
+  const sl = (u.cfg && u.cfg.slots) || [], wd = Number(Utilities.formatDate(new Date(), 'Asia/Taipei', 'u')) - 1;
+  if (wd >= 0 && wd < 5 && (sl[wd * 2] || sl[wd * 2 + 1])) lines.push(`🏥 上午：${sl[wd * 2] || '—'}　下午：${sl[wd * 2 + 1] || '—'}`);
   if (p.todo.length) { lines.push('今天要完成：'); p.todo.forEach(x => lines.push('⬜ ' + itemText_(x))); }
   else lines.push('今天的進度已經完成了，好厲害！');
   if (p.behind) lines.push(`之前還有 ${p.behind} 個沒完成，有空再補就好。`);
@@ -579,19 +583,19 @@ function setupTriggers() {
 }
 
 // ===================== 師生配對與個人課表 =====================
-// 「個人設定」表：學員｜帶的老師（逗號分隔）｜開始日｜每週課程 JSON｜自訂任務 JSON｜更新時間
+// 「個人設定」表：學員｜帶的老師（逗號分隔）｜開始日｜每週課程 JSON｜自訂任務 JSON｜更新時間｜每週臨床時段 JSON（週一上午…週五下午共 10 格）
 const SHEET_CFG = '個人設定';
 function cfgSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_CFG);
-  if (!sh) { sh = ss.insertSheet(SHEET_CFG); sh.getRange(1, 1, 1, 6).setValues([['學員', '帶的老師', '開始日', '每週課程', '自訂任務', '更新時間']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(SHEET_CFG); sh.getRange(1, 1, 1, 7).setValues([['學員', '帶的老師', '開始日', '每週課程', '自訂任務', '更新時間', '每週臨床時段']]).setFontWeight('bold'); sh.setFrozenRows(1); }
   return sh;
 }
 function cfgAll_() {
   const sh = cfgSheet_(), last = sh.getLastRow(), out = {};
-  if (last > 1) sh.getRange(2, 1, last - 1, 5).getValues().forEach(v => {
+  if (last > 1) sh.getRange(2, 1, last - 1, 7).getValues().forEach(v => {
     const j = s => { try { return s ? JSON.parse(String(s)) : null; } catch (e) { return null; } };
-    if (v[0]) out[String(v[0])] = { teachers: String(v[1] || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean), start: v[2] instanceof Date ? Utilities.formatDate(v[2], 'Asia/Taipei', 'yyyy-MM-dd') : String(v[2] || ''), weeks: j(v[3]), tasks: j(v[4]) || [] };
+    if (v[0]) out[String(v[0])] = { teachers: String(v[1] || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean), start: v[2] instanceof Date ? Utilities.formatDate(v[2], 'Asia/Taipei', 'yyyy-MM-dd') : String(v[2] || ''), weeks: j(v[3]), tasks: j(v[4]) || [], slots: j(v[6]) || [] };
   });
   return out;
 }
@@ -602,20 +606,21 @@ function setCfg_(b) {
   const sh = cfgSheet_(), last = sh.getLastRow();
   let row = 0;
   if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach((v, i) => { if (String(v[0]) === name) row = i + 2; });
-  if (!row) { sh.appendRow([name, '', '', '', '', new Date()]); row = sh.getLastRow(); sh.getRange(row, 3).setNumberFormat('@'); }
-  const cur = sh.getRange(row, 1, 1, 5).getValues()[0];
+  if (!row) { sh.appendRow([name, '', '', '', '', new Date(), '']); row = sh.getLastRow(); sh.getRange(row, 3).setNumberFormat('@'); }
+  const cur = sh.getRange(row, 1, 1, 7).getValues()[0];
   if (b.teachers !== undefined) cur[1] = (Array.isArray(b.teachers) ? b.teachers : String(b.teachers).split(/[,，、]/)).map(x => clean_(x)).filter(Boolean).join(',');
   if (b.start !== undefined) cur[2] = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start)) ? String(b.start) : '';
   if (b.weeks !== undefined) cur[3] = b.weeks ? JSON.stringify(b.weeks).slice(0, 20000) : '';
   if (b.tasks !== undefined) cur[4] = JSON.stringify((b.tasks || []).slice(0, 200).map(t => ({ id: clean_(t.id) || 't' + Date.now().toString(36), w: Number(t.w) || 1, d: Math.min(5, Math.max(1, Number(t.d) || 1)), t: String(t.t || '').slice(0, 120) }))).slice(0, 20000);
-  sh.getRange(row, 1, 1, 6).setValues([[cur[0], cur[1], cur[2], cur[3], cur[4], new Date()]]);
+  if (b.slots !== undefined) cur[6] = JSON.stringify((b.slots || []).slice(0, 10).map(x => String(x || '').slice(0, 40)));
+  sh.getRange(row, 1, 1, 7).setValues([[cur[0], cur[1], cur[2], cur[3], cur[4], new Date(), cur[6]]]);
   return { ok: true, cfg: cfgAll_()[name] };
 }
 // 學員 App 讀自己的課表設定與已完成的自訂任務
 function myPlan_(name) {
   name = clean_(name); const c = cfgAll_()[name] || {};
   const done = {}; readLogFull_().forEach(r => { if (r.name === name && r.type === '自訂任務') done[r.lesson] = Number(r.score) === 0 ? 0 : 1; });
-  return { ok: true, start: c.start || '', weeks: c.weeks || null, tasks: c.tasks || [], teachers: c.teachers || [], done: Object.keys(done).filter(k => done[k]) };
+  return { ok: true, start: c.start || '', weeks: c.weeks || null, tasks: c.tasks || [], teachers: c.teachers || [], slots: c.slots || [], done: Object.keys(done).filter(k => done[k]) };
 }
 // 依個人設定展開每天的項目（與 App 的算法相同）
 function planDaysFor_(cfg) {

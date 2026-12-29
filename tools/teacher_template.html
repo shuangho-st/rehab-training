@@ -48,24 +48,25 @@ const ago=t=>{if(!t)return '沒有紀錄';const h=(Date.now()-t)/36e5;return h<1
 let DATA=null;
 
 /* 課表：和小安 App 的算法相同 */
-function planItems(){const days=[],used={};
- PLAN.forEach(([w,cs])=>{const items=[];
-  cs.forEach(id=>{const c=LES[id];if(!c)return;used[id]=(used[id]||0)+1;const share=PLAN.filter(([,x])=>x.includes(id)).length,k=used[id];
+const weeksOf=u=>(u&&u.cfg&&u.cfg.weeks)||PLAN;
+function planItems(u){const days=[],used={},W=weeksOf(u),TK=(u&&u.cfg&&u.cfg.tasks)||[];
+ W.forEach(([w,cs])=>{const items=[];
+  cs.forEach(id=>{const c=LES[id];if(!c)return;used[id]=(used[id]||0)+1;const share=W.filter(([,x])=>x.includes(id)).length,k=used[id];
    const L=c.L,per=Math.ceil(L.length/share),part=L.slice((k-1)*per,k*per);
    part.forEach(([lid,t])=>items.push({c:id,l:lid,t}));
    if(k===share&&c.C.length)items.push({c:id,sim:1,t:'完成模擬個案'})});
   WORLDS.flatMap(x=>x[1]).filter(([sid])=>STAGE_WEEK[sid]===w).forEach(([sid,t])=>items.push({g:sid,t}));
-  for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b)})}});
+  for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b).concat(TK.filter(t=>t.w===w&&t.d===d+1).map(t=>({tk:t.id,t:t.t})))})}});
  return days}
 function workdayIndex(start,now){const a=new Date(start+'T00:00:00'),b=new Date(ymd(now)+'T00:00:00');if(b<a)return -1;let n=0;
  for(const t=new Date(a);t<b;t.setDate(t.getDate()+1)){const g=t.getDay();if(g&&g<6)n++}const g=b.getDay();return g===0||g===6?n-1:n}
 const STAGE_WEEK=__STAGEWEEK__;
 const crsOf=(u,id)=>u.courses[CNAME[id]]||{L:[],S:{}};
-function itemDone(u,x){if(x.g)return u.game.some(g=>g.id===x.g&&g.score>0);const c=crsOf(u,x.c);if(x.sim)return LES[x.c].C.every(k=>(c.S[k]||0)>=80);return c.L.includes(x.l)}
-function plan(u){if(!u.start)return null;const days=planItems(),i=Math.min(workdayIndex(u.start,new Date()),days.length-1);if(i<0)return{pre:1};
+function itemDone(u,x){if(x.tk)return !!(u.ct&&u.ct[x.tk]);if(x.g)return u.game.some(g=>g.id===x.g&&g.score>0);const c=crsOf(u,x.c);if(x.sim)return LES[x.c].C.every(k=>(c.S[k]||0)>=80);return c.L.includes(x.l)}
+function plan(u){if(!u.start)return null;const days=planItems(u),i=Math.min(workdayIndex(u.start,new Date()),days.length-1);if(i<0)return{pre:1};
  const today=days[i],past=days.slice(0,i).flatMap(d=>d.items);
  return{week:today.w,day:today.d+1,today:today.items,tDone:today.items.filter(x=>itemDone(u,x)).length,behind:past.filter(x=>!itemDone(u,x)),pastN:past.length,
-  weeks:PLAN.map(([w])=>{const it=days.filter(d=>d.w===w).flatMap(d=>d.items);return{w,n:it.length,done:it.filter(x=>itemDone(u,x)).length,cs:PLAN.find(p=>p[0]===w)[1]}})}}
+  weeks:weeksOf(u).map(([w,cs])=>{const it=days.filter(d=>d.w===w).flatMap(d=>d.items);return{w,n:it.length,done:it.filter(x=>itemDone(u,x)).length,cs}})}}
 function courseRow(u,id){const c=LES[id],r=crsOf(u,id),n=c.L.filter(([l])=>r.L.includes(l)).length,sp=c.C.filter(k=>(r.S[k]||0)>=80).length;return{n,total:c.L.length,sp,st:c.C.length,last:r.last||0}}
 function moodDays(u,days){/* 每天取最後一筆 */const m={};u.moods.forEach(x=>{m[ymd(x.t)]=x});const out=[];for(let i=days-1;i>=0;i--){const d=ymd(Date.now()-i*DAY);out.push([d,m[d]||null])}return out}
 function flags(u){const f=[],wk=Date.now()-7*DAY;
@@ -77,16 +78,19 @@ function flags(u){const f=[],wk=Date.now()-7*DAY;
 
 function dots(u){return `<div class="dots" title="最近 7 天心情">${moodDays(u,7).map(([d,x])=>`<span class="dot" title="${d} ${x?MOODS[x.s-1][1]:'沒記錄'}" style="${x?'background:'+MOODS[x.s-1][2]:''}"></span>`).join('')}</div>`}
 function list(){
- const P=DATA.people,names=Object.keys(P).filter(n=>showAll||/實習/.test(P[n].role||'')).sort((a,b)=>P[b].last-P[a].last);
+ const P=DATA.people,me=(localStorage.getItem('st-tname')||'').trim(),isMine=n=>me&&((P[n].cfg&&P[n].cfg.teachers)||[]).some(t=>t.includes(me)||me.includes(t)),
+  names=Object.keys(P).filter(n=>showAll||/實習/.test(P[n].role||'')).filter(n=>!onlyMine||isMine(n)).sort((a,b)=>P[b].last-P[a].last);
  document.getElementById('app').innerHTML=`
  <div class="top"><div><h1>學員總覽</h1><div class="sub">更新於 ${new Date(DATA.now).toLocaleString('zh-TW')}${DEMO?'・示範資料':''}</div></div>
- <div class="noprint" style="display:flex;gap:8px;align-items:center"><label class="sub"><input type="checkbox" id="all" ${showAll?'checked':''}> 顯示新進人員與其他</label><button class="ghost" id="rf">重新整理</button></div></div>
+ <div class="noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="sub">我是 <input id="me" value="${esc(me)}" placeholder="例如：王老師" style="width:90px"></label><label class="sub"><input type="checkbox" id="mine" ${onlyMine?'checked':''}> 只看我帶的</label><label class="sub"><input type="checkbox" id="all" ${showAll?'checked':''}> 顯示新進人員與其他</label><button class="ghost" id="rf">重新整理</button></div></div>
  <div class="legend" style="margin:6px 0 4px">${MOODS.map(m=>`<span><i class="dot" style="background:${m[2]}"></i>${m[1]}</span>`).join('')}<span><i class="dot"></i>沒記錄</span></div>
  ${names.length?'':'<div class="card">還沒有學員的紀錄。學員登記並使用小安 App 或線上課程後就會出現。</div>'}
  <div class="grid">${names.map(n=>{const u=P[n],p=plan(u),lm=u.moods.slice().sort((a,b)=>a.t-b.t).pop(),done=COURSES.filter(([id])=>{const r=courseRow(u,id);return r.n>=r.total&&r.total}).length,
   passed=new Set(u.game.filter(g=>g.score>=80).map(g=>g.id)).size,stages=WORLDS.flatMap(w=>w[1]).length,f=flags(u);
   return `<div class="card stu" data-n="${esc(n)}" tabindex="0" role="button">
   <h3>${esc(n)} <span class="sub" style="font-size:13px;font-weight:400">${esc(u.role)}</span></h3>
+  ${u.cfg&&u.cfg.teachers&&u.cfg.teachers.length?`<div class="sub" style="font-size:13px">帶的老師：${u.cfg.teachers.map(esc).join('、')}</div>`:''}
+  ${(()=>{const sl=(u.cfg&&u.cfg.slots)||[],g=new Date().getDay()-1;return g>=0&&g<5&&(sl[g*2]||sl[g*2+1])?`<div class="row"><span>今天臨床</span><b>${esc(sl[g*2]||'—')}／${esc(sl[g*2+1]||'—')}</b></div>`:''})()}
   <div style="margin:4px 0 6px">${f.map(([c,t])=>`<span class="tag ${c}">${t}</span> `).join('')||'<span class="tag ok">目前沒有警訊</span>'}</div>
   <div class="row"><span>心情</span><span style="display:flex;gap:8px;align-items:center">${dots(u)}<b>${lm?MOODS[lm.s-1][1]:'—'}</b></span></div>
   <div class="row"><span>今天課表</span><b>${p?p.pre?'還沒開始':`第 ${p.week} 週第 ${p.day} 天・${p.tDone}/${p.today.length}`:'未設定開始日'}</b></div>
@@ -97,8 +101,10 @@ function list(){
  document.querySelectorAll('.stu').forEach(el=>{const go=()=>{location.hash='#'+encodeURIComponent(el.dataset.n)};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter')go()}});
  document.getElementById('rf').onclick=()=>load(true);
  document.getElementById('all').onchange=e=>{showAll=e.target.checked;list()};
+ document.getElementById('mine').onchange=e=>{onlyMine=e.target.checked;localStorage.setItem('st-mine',onlyMine?'1':'');list()};
+ document.getElementById('me').onchange=e=>{localStorage.setItem('st-tname',e.target.value.trim());list()};
 }
-let showAll=false;
+let showAll=false,onlyMine=!!localStorage.getItem('st-mine');
 
 function moodChart(u){const D=moodDays(u,30),W=600,H=150,px=i=>24+i*(W-50)/29,py=s=>H-20-(s-1)*(H-40)/4;
  const pts=D.map(([d,x],i)=>x?[px(i),py(x.s),x]:null).filter(Boolean);
@@ -115,7 +121,7 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  const tasks=Object.values(u.tasks);
  document.getElementById('app').innerHTML=`
  <button class="ghost noprint" id="bk">← 回總覽</button>
- <div class="top" style="margin-top:10px"><div><h1>${esc(n)}</h1><div class="sub">${esc(u.role)}・最近使用 ${ago(u.last)}${u.start?'・實習開始日 '+esc(u.start):''}</div></div><button class="ghost noprint" onclick="print()">列印</button></div>
+ <div class="top" style="margin-top:10px"><div><h1>${esc(n)}</h1><div class="sub">${esc(u.role)}・最近使用 ${ago(u.last)}${u.start?'・實習開始日 '+esc(u.start):''}・研究資料使用：${u.consent===1?'同意':u.consent===0?'<b>不同意</b>（不可納入研究）':'尚未回答'}</div></div><button class="ghost noprint" onclick="print()">列印</button></div>
  <div style="margin:6px 0">${f.map(([c,t])=>`<span class="tag ${c}">${t}</span> `).join('')}</div>
 
  <h2>給學員的便條</h2>
@@ -126,12 +132,15 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  ${notes.length?'<div class="sub" style="margin-top:8px">學員寫下的話</div>'+notes.map(x=>`<div class="note"><b>${md(x.t)} ${MOODS[x.s-1][1]}</b>　${esc(x.note)}</div>`).join(''):''}</div>
  ${al.length?`<h2>求救與心情提醒</h2><div class="card">${al.map(a=>`<div class="note alert"><b>${md(a.t)} ${esc(a.type)}</b>${a.title?'・'+esc(a.title):''}${a.note?'<br>'+esc(a.note):''}</div>`).join('')}</div>`:''}
 
+ <h2>配對與個人課表</h2>
+ <div class="card" id="cfgbox">${cfgBox(n)}</div>
+
  <h2>每日課表</h2>
- <div class="card">${!p?'<span class="sub">學員還沒在小安 App 設定實習開始日。</span>':p.pre?'<span class="sub">還沒到開始日。</span>':`
+ <div class="card">${!p?'<span class="sub">還沒設定實習開始日（可在上面「配對與個人課表」設定，或學員在小安 App 設定）。</span>':p.pre?'<span class="sub">還沒到開始日。</span>':`
   <div class="row"><span>今天</span><b>第 ${p.week} 週第 ${p.day} 天，完成 ${p.tDone}/${p.today.length}</b></div>
   <div class="row"><span>到昨天為止</span><b>應完成 ${p.pastN} 個，還有 ${p.behind.length} 個沒完成</b></div>
-  ${p.today.length?`<div style="margin:6px 0 2px" class="sub">今天的單元</div>${p.today.map(x=>`<div>${itemDone(u,x)?'✅':'⬜'} ${x.g?'🎮 小安關卡':esc(COURSES.find(c=>c[0]===x.c)[1])}｜${esc(x.t)}</div>`).join('')}`:''}
-  <details style="margin-top:8px"><summary>每週進度</summary><table><tr><th>週</th><th>課程</th><th>完成</th></tr>${p.weeks.map(w=>`<tr style="${w.w===p.week?'background:#fff4e3':''}"><td>${w.w}</td><td>${w.cs.map(id=>esc(COURSES.find(c=>c[0]===id)[1])).join('、')}</td><td style="min-width:120px"><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:${w.n?100*w.done/w.n:0}%"></i></div>${w.done}/${w.n}</div></td></tr>`).join('')}</table></details>`}</div>
+  ${p.today.length?`<div style="margin:6px 0 2px" class="sub">今天的單元</div>${p.today.map(x=>`<div>${itemDone(u,x)?'✅':'⬜'} ${x.tk?'📌 老師交代':x.g?'🎮 小安關卡':esc(COURSES.find(c=>c[0]===x.c)[1])}｜${esc(x.t)}</div>`).join('')}`:''}
+  <details style="margin-top:8px"><summary>每週進度</summary><table><tr><th>週</th><th>課程</th><th>完成</th></tr>${p.weeks.map(w=>`<tr style="${w.w===p.week?'background:#fff4e3':''}"><td>${w.w}</td><td>${w.cs.map(id=>esc((COURSES.find(c=>c[0]===id)||[,id])[1])).join('、')}</td><td style="min-width:120px"><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:${w.n?100*w.done/w.n:0}%"></i></div>${w.done}/${w.n}</div></td></tr>`).join('')}</table></details>`}</div>
 
  <h2>線上課程</h2>
  <div class="card"><table><tr><th>課程</th><th>單元</th><th>模擬個案 ≥80</th><th>最近</th></tr>
@@ -143,7 +152,56 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  ${WORLDS.map(([w,st])=>`<tr><td colspan="3" class="sub" style="background:#faf5ec">${esc(w)}</td></tr>`+st.map(([id,t])=>{const b=best[id];return `<tr><td>${esc(t)}</td><td>${b?`<span class="tag ${b.score>=80?'ok':b.score>=60?'warn':'bad'}">${b.score}%</span>`:'<span class="sub">未玩</span>'}</td><td>${b?b.n:''}</td></tr>`}).join('')).join('')}</table>
  ${u.coach.length?`<div class="sub" style="margin-top:8px">AI 回饋練習 ${u.coach.length} 次，最近 ${u.coach.sort((a,b)=>b.t-a.t)[0].score} 分</div>`:''}</div>
  ${tasks.length?`<h2>現實任務</h2><div class="card">${tasks.map(t=>`<div class="row"><span>${esc(t.title)}</span><b>${t.done}/${t.n}</b></div>${t.note?`<div class="sub">${esc(t.note)}</div>`:''}`).join('')}</div>`:''}`;
- document.getElementById('bk').onclick=()=>{location.hash=''};wireNote(n);scrollTo(0,0)}
+ document.getElementById('bk').onclick=()=>{location.hash=''};wireNote(n);wireCfg(n);scrollTo(0,0)}
+
+/* 配對與個人課表：存到 Code.gs「個人設定」表，學員 App 會照這個排 */
+const WD=['週一','週二','週三','週四','週五'];
+let ED=null;
+function cfgBox(n){const u=DATA.people[n],c=u.cfg||{};
+ ED={teachers:(c.teachers||[]).join('、'),start:c.start||u.start||'',slots:(c.slots||[]).slice(),weeks:JSON.parse(JSON.stringify(c.weeks||PLAN)),custom:!!c.weeks,tasks:(c.tasks||[]).map(t=>({...t}))};
+ return cfgHtml()}
+function cfgHtml(){const opt=COURSES.map(([id,nm])=>`<option value="${id}">${esc(nm)}</option>`).join('');
+ return `<div class="sub" style="margin-bottom:8px">這裡設定的會直接變成學員小安 App 的每日課表與 LINE 早安提醒。</div>
+ <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+  <label>帶的老師（用、分隔）<br><input id="cf-t" value="${esc(ED.teachers)}" placeholder="例如：王老師、李老師" style="width:100%"></label>
+  <label>實習開始日<br><input id="cf-s" type="date" value="${esc(ED.start)}" style="width:100%"></label></div>
+ <details style="margin-top:10px" open><summary><b>每週臨床時段</b>（今天上午、下午跟誰、在哪間）</summary>
+  <table style="margin-top:6px"><tr><th></th>${WD.map(d=>`<th>${d}</th>`).join('')}</tr>
+  ${['上午','下午'].map((h,hi)=>`<tr><td class="sub">${h}</td>${WD.map((d,di)=>`<td><input class="cf-sl" data-i="${di*2+hi}" value="${esc(ED.slots[di*2+hi]||'')}" placeholder="—" style="width:100%;min-width:80px"></td>`).join('')}</tr>`).join('')}</table>
+  <div class="sub">例如「王老師・成人3」「李老師・兒童2」「教學門診」。</div></details>
+ <details style="margin-top:10px"><summary><b>每週線上課程</b>${ED.custom?'（已自訂）':'（目前用預設）'}</summary>
+  <table style="margin-top:6px"><tr><th>週</th><th>課程</th><th></th></tr>
+  ${ED.weeks.map(([w,cs],wi)=>`<tr><td>${w}</td><td>${cs.map((id,ci)=>`<span class="tag" style="margin:2px">${esc((COURSES.find(c=>c[0]===id)||[,id])[1])} <a href="#" class="cf-rm" data-w="${wi}" data-c="${ci}" aria-label="移除">✕</a></span>`).join('')||'<span class="sub">（這週不排課）</span>'}</td>
+   <td><select class="cf-add" data-w="${wi}"><option value="">＋加課程</option>${opt}</select></td></tr>`).join('')}</table>
+  <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="ghost" id="cf-aw" type="button">＋加一週</button><button class="ghost" id="cf-dw" type="button">刪最後一週</button><button class="ghost" id="cf-rs" type="button">恢復預設</button></div></details>
+ <details style="margin-top:10px" ${ED.tasks.length?'open':''}><summary><b>老師交代的任務</b>（📌 出現在那天的課表，學員可打勾）</summary>
+  ${ED.tasks.map((t,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap">第<input class="cf-tw" data-i="${i}" type="number" min="1" max="20" value="${t.w}" style="width:52px">週
+   <select class="cf-td" data-i="${i}">${WD.map((d,di)=>`<option value="${di+1}" ${t.d===di+1?'selected':''}>${d}</option>`).join('')}</select>
+   <input class="cf-tt" data-i="${i}" value="${esc(t.t)}" maxlength="120" style="flex:1;min-width:180px"><a href="#" class="cf-tx" data-i="${i}">刪除</a></div>`).join('')||'<div class="sub">還沒有任務。</div>'}
+  <button class="ghost" id="cf-at" type="button" style="margin-top:4px">＋加任務</button></details>
+ <div style="display:flex;gap:8px;align-items:center;margin-top:12px"><button id="cf-save">儲存</button><span class="sub" id="cf-msg"></span></div>`}
+function cfgRead(){const v=id=>document.getElementById(id).value;ED.teachers=v('cf-t');ED.start=v('cf-s');
+ document.querySelectorAll('.cf-sl').forEach(el=>ED.slots[+el.dataset.i]=el.value.trim());
+ document.querySelectorAll('.cf-tw').forEach(el=>ED.tasks[+el.dataset.i].w=Math.max(1,+el.value||1));
+ document.querySelectorAll('.cf-td').forEach(el=>ED.tasks[+el.dataset.i].d=+el.value);
+ document.querySelectorAll('.cf-tt').forEach(el=>ED.tasks[+el.dataset.i].t=el.value.trim())}
+function wireCfg(n){const box=document.getElementById('cfgbox');if(!box)return;
+ const redraw=()=>{const op=[...box.querySelectorAll('details')].map(d=>d.open);box.innerHTML=cfgHtml();box.querySelectorAll('details').forEach((d,i)=>{if(op[i]!==undefined)d.open=op[i]});wireCfg(n)};
+ const act=(sel,fn,ev='click')=>box.querySelectorAll(sel).forEach(el=>el.addEventListener(ev,e=>{if(ev==='click')e.preventDefault();cfgRead();fn(el);redraw()}));
+ act('.cf-rm',el=>{ED.weeks[+el.dataset.w][1].splice(+el.dataset.c,1);ED.custom=true});
+ act('.cf-add',el=>{if(el.value){ED.weeks[+el.dataset.w][1].push(el.value);ED.custom=true}},'change');
+ act('#cf-aw',()=>{ED.weeks.push([ED.weeks.length?ED.weeks[ED.weeks.length-1][0]+1:1,[]]);ED.custom=true});
+ act('#cf-dw',()=>{ED.weeks.pop();ED.custom=true});
+ act('#cf-rs',()=>{ED.weeks=JSON.parse(JSON.stringify(PLAN));ED.custom=false});
+ act('#cf-at',()=>ED.tasks.push({id:'t'+Date.now().toString(36),w:1,d:1,t:''}));
+ act('.cf-tx',el=>ED.tasks.splice(+el.dataset.i,1));
+ document.getElementById('cf-save').onclick=async()=>{cfgRead();const msg=document.getElementById('cf-msg');
+  const body={action:'setplan',key:localStorage.getItem('st-tkey')||'',name:n,teachers:ED.teachers,start:ED.start,slots:ED.slots.concat(Array(10).fill('')).slice(0,10),weeks:ED.custom?ED.weeks:null,tasks:ED.tasks.filter(t=>t.t)};
+  if(DEMO){DATA.people[n].cfg={teachers:ED.teachers.split(/[,，、]/).map(x=>x.trim()).filter(Boolean),start:ED.start,slots:body.slots,weeks:body.weeks,tasks:body.tasks};if(ED.start)DATA.people[n].start=ED.start;msg.textContent='已儲存（示範，不會寫進紀錄表）';return setTimeout(()=>detail(n),600)}
+  msg.textContent='儲存中…';
+  try{const j=await (await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})).json();
+   if(j.ok){DATA.people[n].cfg=j.cfg;if(j.cfg.start)DATA.people[n].start=j.cfg.start;msg.textContent='已儲存，學員下次開 App 就會更新。';setTimeout(()=>detail(n),800)}
+   else msg.textContent=j.error==='key'?'密碼不對或後台沒設 TEACHER_KEY。':'沒存成功（'+(j.error||'後台還沒更新')+'）'}catch(e){msg.textContent='沒存成功，請確認網路或後台已更新。'}}}
 
 /* 便條：寫了會出現在學員 App 地圖最上面（有綁 LINE 也會推播） */
 let NOTES={};
@@ -183,7 +241,9 @@ function demo(){/* 示範資料：虛構學員 */const now=Date.now(),t=d=>now-d
  '示範學員A':{role:'實習生',last:t(.2),start,moods:mk([[13,4],[12,3],[9,3],[8,2,'報告被改很多'],[7,2],[6,3],[5,3],[2,2,'個案好多，有點跟不上'],[1,1,'今天在病房被家屬兇，很想哭'],[0,2]]),
   alerts:[{t:t(1),type:'心情提醒',title:'很低落',note:'今天在病房被家屬兇，很想哭'},{t:t(0.5),type:'求救通知',title:'生活輔導老師',note:'想找人聊聊'}],
   game:[{t:t(20),id:'au1',title:'',score:80},{t:t(18),id:'au2',title:'',score:60},{t:t(17),id:'au2',title:'',score:86},{t:t(10),id:'w1',title:'',score:57}],tasks:{},coach:[{t:t(3),title:'',score:60}],
-  courses:Object.assign(crs(['foundations','dysphagia','dysphagia-tx'],1),crs(['instrumental'],.5),crs(['aphasia'],.2)),logs:4,sec:41000},
+  courses:Object.assign(crs(['foundations','dysphagia','dysphagia-tx'],1),crs(['instrumental'],.5),crs(['aphasia'],.2)),logs:4,sec:41000,
+  consent:1,
+  cfg:{teachers:['王老師','李老師'],start,slots:['王老師・成人3','王老師・成人3','王老師・成人3','教學門診','李老師・兒童2','李老師・兒童2','李老師・兒童2','王老師・成人3','王老師・成人3','王老師・成人3'],weeks:null,tasks:[{id:'t1',w:8,d:2,t:'下午跟王老師看 VFSS，回來寫觀察重點'}]},ct:{}},
  '示範學員B':{role:'實習生',last:t(1),start,moods:mk([[6,4],[5,4,'第一次獨立做床邊評估'],[2,5],[1,4]]),alerts:[],
   game:['au1','au2','au3','w1','w2'].map((id,i)=>({t:t(20-i*2),id,title:'',score:90})),tasks:{},coach:[],
   courses:Object.assign(crs(['foundations','dysphagia','dysphagia-tx','instrumental','aphasia'],1),crs(['strategy-goal'],.5)),logs:6,sec:62000}}}}

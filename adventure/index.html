@@ -223,16 +223,17 @@ const CHARS=[
  {k:'b',name:'小安',role:'語言治療實習生（主角，就是你）',lines:['22 歲，語言治療系四年級，來自南部小鎮，第一次離家實習。','高三那年奶奶中風失語，在病床邊握著她的手，決定成為語言治療師。','認真、怕讓人失望，被指正時會臉紅，但會默默改到好。','口頭禪：「我再確認一下。」']},
  {k:'o',name:'阿梟督導',role:'臨床督導',lines:['語言治療師，臨床第 10 年，每份報告都會看兩遍。','紅筆畫得很多，但從不罵人；問題比答案多。','實習時也曾在病房外偷偷哭過，所以特別懂第一天的心情。','座右銘：「紅字不是否定你，是地圖。」']},
  {k:'d',name:'鹿鹿老師',role:'生活輔導老師',lines:['負責實習生的生活、心情與人際，辦公室永遠有熱茶和小餅乾。','聊什麼都可以，不會影響成績。','最常說：「累了就來坐坐，不用有理由。」']}];
+const EP_URL='https://ceep2.tmu.edu.tw';
 const REAL=[
  {id:'journal',after:0,icon:'📖',bg:'dorm',title:'現實任務｜期刊報告',
   story:[['b','走出小島，我接到第一個現實任務：期刊報告。打開滿滿英文的論文，我覺得自己什麼都不會。'],['b','查了一個晚上，存了二十篇 PDF，一篇都沒讀完。'],['o','不用一次讀懂全部。先問一個好問題，論文就會變成你的工具。']],
   steps:['選定題目，跟督導確認方向','用 PICO 寫出一個臨床問題','找到 1–2 篇相關文獻','看懂研究設計，判斷證據等級','整理成報告，先自己練講一次','報告後寫下一個能用在個案身上的點']},
  {id:'mid',after:1,icon:'📝',bg:'dorm',title:'現實任務｜期中評核',
   story:[['b','實習過了一半。期中評核前一晚，我翻著被改過的報告，越看越害怕，睡不著。'],['d','緊張很正常。睡不著的話，明天評核完來我這裡，我泡茶等你。','breakroom'],['o','評核不是審判，是一起看你走了多遠，再決定接下來往哪裡走。']],
-  steps:['回顧前半段的報告，挑出自己最常犯的三個錯','用三個徽章自評：安全、目標清楚、依個案調整','準備一個最有收穫的個案，說說你學到什麼','和督導面談，把回饋記下來','訂下後半段兩個具體、可測量的目標']},
+  steps:['回顧前半段的報告，挑出自己最常犯的三個錯','用三個徽章自評：安全、目標清楚、依個案調整','準備一個最有收穫的個案，說說你學到什麼','和督導面談，把回饋記下來','訂下後半段兩個具體、可測量的目標','在醫院 EP 系統完成正式的期中評核表單'],ep:1},
  {id:'final',after:2,icon:'🎓',bg:'hills',title:'現實任務｜期末評核',
   story:[['b','山頂就在前面了。最後的現實任務是期末評核。'],['b','我翻回第一天那份滿是紅字的報告，差點認不出那是我寫的。'],['o','把你學會的，用自己的話說出來。你已經不是第一天的你了。']],
-  steps:['比較期中訂的目標，寫下達成多少','整理三份最能代表你進步的報告','自己檢查一份新報告，不等督導改','和督導面談，聊聊下一站想加強什麼','寫一段話給第一天的自己']}];
+  steps:['比較期中訂的目標，寫下達成多少','整理三份最能代表你進步的報告','自己檢查一份新報告，不等督導改','和督導面談，聊聊下一站想加強什麼','寫一段話給第一天的自己','在醫院 EP 系統完成正式的期末評核表單'],ep:1}];
 const MOODS=[[1,'很低落','#7fb2ff'],[2,'有點累','#9fd3c7'],[3,'普通','#ffd166'],[4,'不錯','#ffa96b'],[5,'很有活力','#ef5a5a']];
 const MOOD_REPLY={1:'辛苦了。卡住的時候不用一個人扛，可以跟督導說，也可以先讓自己休息一下。',2:'累的時候，今天只闖一關也很好。照顧自己也是治療師的功課。',3:'穩穩的也很好，慢慢來。',4:'不錯喔！把這份力氣帶進今天的關卡。',5:'太好了！今天就是破關的好日子。'};
 let fails={},moods=ld('anq-mood',[]),quests=ld('anq-quest',{});
@@ -253,6 +254,7 @@ function quest(q){
   app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">${st.done.length} / ${q.steps.length}</span></div>
   <div class="end" style="text-align:left"><h2 style="text-align:center">${q.icon} ${esc(q.title.replace('現實任務｜',''))}</h2>
   <p class="note" style="text-align:center">這是實習中真的會發生的事。每完成一步就打勾，卡住就寫下來，帶去跟督導聊。</p>
+  ${q.ep?`<p style="text-align:center;margin:8px 0"><a class="btn soft" href="${EP_URL}" target="_blank" rel="noopener" style="display:inline-flex;min-height:40px;text-decoration:none">📋 到 EP 填正式評核表單</a><br><span class="note">評核表單在醫院 EP 系統（需院內帳號登入）</span></p>`:''}
   ${q.steps.map((t,k)=>`<button class="opt ${st.done.includes(k)?'right':''}" data-k="${k}" aria-pressed="${st.done.includes(k)}">${st.done.includes(k)?'✔ ':'○ '}${esc(t)}</button>`).join('')}
   <p class="r" style="margin:14px 0 4px">我的心得／卡住的地方</p><textarea id="qn" style="width:100%;min-height:80px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)">${esc(st.note)}</textarea>
   ${all?`<div class="why" style="text-align:center"><b>任務完成！</b> 阿梟督導：「你做到了，這一步是你自己走的。」</div>`:''}</div>`;
@@ -338,6 +340,10 @@ function memoPage(filter='',back=map){
  app.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{memo.items=memo.items.filter(i=>i.t!==+b.dataset.x);saveMemo();memoPage(filter,back)});
 }
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-play]');if(a){e.preventDefault();play(+a.dataset.play)}});
+/* 老師交代的任務：點一下打勾／取消，回傳紀錄表 */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-tk]');if(!a)return;e.preventDefault();const id=a.dataset.tk,on=!TKD[id];TKD[id]=on?1:0;sv('anq-tkdone',TKD);
+ const t=(MYP.tasks||[]).find(x=>x.id===id);queue({type:'自訂任務',lesson:id,title:t?t.t:'',score:on?1:0});
+ if(document.getElementById('plpg'))planPage();else if(document.querySelector('.duo'))map()});
 const markSeen=k=>{seen[k]=1;sv('anq-seen',seen)};
 const worldDone=wi=>WORLDS[wi].stages.every(s=>(prog[s.id]||0)>0);
 const allDone=()=>ALL.every(s=>(prog[s.id]||0)>0);
@@ -534,6 +540,25 @@ function regPage(then){
   if(!name){document.getElementById('r-err').textContent='請輸入姓名。';return}
   me={name,role:document.getElementById('r-role').value};sv('st-me',me);queue({type:'登錄'});then()};
 }
+/* ===== 研究資料使用同意（第一次使用時問一次，之後可在地圖下方更改） ===== */
+function consentPage(then){
+ window.scrollTo(0,0);const cur=ld('anq-consent',null);
+ app.innerHTML=`<div class="end" style="text-align:left"><h2 style="text-align:center">🔒 研究資料使用同意</h2>
+ <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>這個 App 是語言治療組的教學計畫。我們想知道它有沒有真的幫到實習生，之後可能會把結果寫成報告或投稿。</div></div>
+ <p style="margin-top:12px">如果你同意，你在 App 裡的紀錄（關卡成績、心情溫度、課表進度、使用次數等）會在<b>去除姓名等可辨識資料</b>後，用於教學研究分析與發表。</p>
+ <ul style="margin:6px 0 10px;padding-left:22px;line-height:1.7">
+  <li><b>同不同意都不會影響你的實習成績</b>，也不影響督導怎麼帶你。</li>
+  <li>不同意也可以照常使用所有功能，紀錄只用在督導了解你的學習。</li>
+  <li>隨時可以在地圖最下方「🔒 研究同意」更改。</li>
+  <li>正式的評核表單仍在醫院 EP 系統完成，評核成績不會用這裡的資料。</li></ul>
+ <div style="display:grid;gap:8px">
+  <label class="li" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="radio" name="cs" value="1" ${cur===1?'checked':''}> 我同意紀錄去識別化後用於研究</label>
+  <label class="li" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="radio" name="cs" value="0" ${cur===0?'checked':''}> 我不同意，紀錄只給督導看</label></div>
+ <p class="note" id="cs-err" style="color:#c0392b"></p>
+ <div class="tools" style="justify-content:center"><button class="btn" id="cs-go">確定</button></div></div>`;
+ document.getElementById('cs-go').onclick=()=>{const r=document.querySelector('input[name=cs]:checked');if(!r){document.getElementById('cs-err').textContent='請選一個。';return}
+  const v=+r.value;if(v!==cur)queue({type:'研究同意',title:v?'同意':'不同意',score:v});sv('anq-consent',v);then()};
+}
 /* ===== 學習分析 ===== */
 const THEMES={safety:['安全判斷','吸入警訊、病人狀況、何時該停'],evidence:['證據與推論','有沒有依據、會不會以偏概全'],goal:['目標與紀錄','可測量、前後一致、寫得清楚'],adapt:['依個案調整','認知、溝通、疼痛、確認理解']};
 const ETH={au1:{e1:'evidence',e2:'safety',e3:'safety',e4:'safety',e5:'safety',e6:'safety',e7:'evidence'},au2:{p1:'safety',p2:'evidence',p3:'safety',p4:'safety',p5:'safety'},au3:{t1:'safety',t2:'safety',t3:'evidence',t4:'evidence',t5:'evidence'},w1:{a:'evidence',b:'evidence',c:'safety',d:'goal',e:'goal'},w2:{a:'safety',b:'adapt',c:'safety',d:'goal'},w5:{a:'evidence',b:'goal',c:'safety',d:'adapt'},w3:{a:'goal',b:'goal',c:'goal',d:'adapt',e:'evidence'},w4:{a:'goal',b:'adapt',c:'adapt',d:'adapt',e:'adapt'}};
@@ -571,17 +596,29 @@ const PLAN=[[1,['foundations']],[2,['dysphagia']],[3,['dysphagia-tx']],[4,['inst
 /* 小安關卡排進和它主題相同的那一週 */
 const STAGE_WEEK={au1:2,au2:2,au3:2,w1:3,w2:3,w5:3,w3:6,w4:7};
 const COURSE_NAME_OF=id=>(COURSES.find(c=>c[0]===id)||[id,id])[1];
+/* 老師在教師總覽設定的個人課表（配對老師、開始日、每週課程、交代任務、臨床時段），每 10 分鐘向紀錄表查一次 */
+let MYP=ld('anq-myplan',{t:0,start:'',weeks:null,tasks:[],slots:[],teachers:[],done:[]});
+let TKD=ld('anq-tkdone',{});
+const WEEKS=()=>MYP.weeks&&MYP.weeks.length?MYP.weeks:PLAN;
+async function syncMyPlan(then){if(!me||!navigator.onLine||Date.now()-MYP.t<600000)return;MYP.t=Date.now();sv('anq-myplan',MYP);
+ try{const j=await (await fetch(API_URL+'?action=myplan&name='+encodeURIComponent(me.name))).json();if(!j||!j.ok)return;
+  const old=JSON.stringify([MYP.start,MYP.weeks,MYP.tasks,MYP.slots,MYP.teachers,MYP.done]);
+  Object.assign(MYP,{start:j.start||'',weeks:j.weeks||null,tasks:j.tasks||[],slots:j.slots||[],teachers:j.teachers||[],done:j.done||[]});
+  (j.done||[]).forEach(id=>{if(TKD[id]===undefined)TKD[id]=1});sv('anq-tkdone',TKD);
+  if(MYP.start&&MYP.start!==ld('anq-start',''))sv('anq-start',MYP.start);
+  sv('anq-myplan',MYP);if(old!==JSON.stringify([MYP.start,MYP.weeks,MYP.tasks,MYP.slots,MYP.teachers,MYP.done])&&then)then()}catch(e){}}
+function todaySlot(){const g=new Date().getDay()-1,sl=MYP.slots||[];return g>=0&&g<5&&(sl[g*2]||sl[g*2+1])?[sl[g*2]||'—',sl[g*2+1]||'—']:null}
 function planItems(){/* 依週次展開成每天的項目 */
- const days=[],used={};
- PLAN.forEach(([w,cs])=>{const items=[];
-  cs.forEach(id=>{const c=LES[id];if(!c)return;used[id]=(used[id]||0)+1;const share=PLAN.filter(([,x])=>x.includes(id)).length,k=used[id];
+ const days=[],used={},W=WEEKS(),TK=MYP.tasks||[];
+ W.forEach(([w,cs])=>{const items=[];
+  cs.forEach(id=>{const c=LES[id];if(!c)return;used[id]=(used[id]||0)+1;const share=W.filter(([,x])=>x.includes(id)).length,k=used[id];
    const L=c.L,per=Math.ceil(L.length/share),part=L.slice((k-1)*per,k*per);
    part.forEach(([lid,t])=>items.push({c:id,l:lid,t}));
    if(k===share&&c.C.length)items.push({c:id,sim:1,t:'完成模擬個案（每個 80 分以上）'})});
   ALL.filter(x=>STAGE_WEEK[x.id]===w).forEach(x=>items.push({g:x.id,t:x.title}));
-  for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b)})}});
+  for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b).concat(TK.filter(t=>t.w===w&&t.d===d+1).map(t=>({tk:t.id,t:t.t})))})}});
  return days}
-function itemDone(x){if(x.g)return (prog[x.g]||0)>0;const c=LES[x.c];if(x.sim){const sm=simMap(x.c);return c.C.every(id=>sm[id]&&sm[id].best>=80)}return !!doneMap(x.c)[x.l]}
+function itemDone(x){if(x.tk)return !!TKD[x.tk];if(x.g)return (prog[x.g]||0)>0;const c=LES[x.c];if(x.sim){const sm=simMap(x.c);return c.C.every(id=>sm[id]&&sm[id].best>=80)}return !!doneMap(x.c)[x.l]}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function workdayIndex(start,now){/* 從開始日算第幾個工作天（週一到週五），開始日當天＝0 */
  const a=new Date(start+'T00:00:00'),b=new Date(ymd(now)+'T00:00:00');if(b<a)return -1;let n=0;
@@ -590,30 +627,33 @@ function workdayIndex(start,now){/* 從開始日算第幾個工作天（週一�
 function todayPlan(){const st=ld('anq-start','');if(!st)return null;const days=planItems(),i=workdayIndex(st,new Date());
  if(i<0)return{st,i,today:null,late:[],days};const today=days[Math.min(i,days.length-1)];
  const late=days.slice(0,Math.min(i,days.length)).flatMap(d=>d.items).filter(x=>!itemDone(x));return{st,i,today,late,days}}
-function itemRow(x){const ok=itemDone(x);if(x.g)return`<a class="li" href="#" data-play="${ALL.findIndex(s=>s.id===x.g)}" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>🎮 小安關卡</b>｜${esc(x.t)}</a>`;return`<a class="li" href="${CURL(x.c)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>${esc(COURSE_NAME_OF(x.c))}</b>｜${esc(x.t)}</a>`}
+function itemRow(x){const ok=itemDone(x);if(x.tk)return`<a class="li" href="#" data-tk="${esc(x.tk)}" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>📌 老師交代</b>｜${esc(x.t)}</a>`;if(x.g)return`<a class="li" href="#" data-play="${ALL.findIndex(s=>s.id===x.g)}" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>🎮 小安關卡</b>｜${esc(x.t)}</a>`;return`<a class="li" href="${CURL(x.c)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>${esc(COURSE_NAME_OF(x.c))}</b>｜${esc(x.t)}</a>`}
 function planCard(){const P=todayPlan();
  if(!P)return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📅 每日課表</b><p>設定實習開始日，就會排出每天要讀的線上課程。</p><button class="btn soft" id="plango" style="min-height:40px">設定開始日</button></div></section>`;
  const t=P.today,left=t?t.items.filter(x=>!itemDone(x)).length:0;
  return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📅 今天的課表</b>
+  ${(()=>{const s=todaySlot();return s?`<p>🏥 今天臨床：上午 <b>${esc(s[0])}</b>・下午 <b>${esc(s[1])}</b></p>`:''})()}
   <p>${t?`第 ${t.w} 週・第 ${t.d+1} 天：${t.items.length?`${t.items.length} 個單元，還剩 ${left} 個`:'今天沒有排課，可以複習或補進度'}`:'實習還沒開始'}${P.late.length?`；之前還有 <b>${P.late.length}</b> 個沒讀完`:''}</p>
   <button class="btn soft" id="plango" style="min-height:40px">看課表</button></div></section>`}
 function planPage(){
  stopVoice();window.scrollTo(0,0);const P=todayPlan(),st=ld('anq-start','');
  app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">📅 每日課表</span></div>
- <div class="end" style="text-align:left"><h2 style="text-align:center">📅 按表操課</h2>
+ <div class="end" id="plpg" style="text-align:left"><h2 style="text-align:center">📅 按表操課</h2>
  <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>每天讀一點，比考前一次讀完有用。讀完的單元會自動打勾。</div></div>
- <p style="margin-top:12px"><label>實習開始日：<input type="date" id="pst" value="${esc(st)}" style="font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:10px;padding:6px"></label> <button class="btn soft" id="psv" style="min-height:40px">儲存</button></p>
+ ${MYP.teachers&&MYP.teachers.length?`<p style="margin-top:12px">👩‍🏫 帶你的老師：<b>${MYP.teachers.map(esc).join('、')}</b></p>`:''}
+ ${(MYP.slots||[]).some(Boolean)?`<details class="li" open><summary><b>🏥 每週臨床時段</b></summary><table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:15px"><tr><th></th>${['一','二','三','四','五'].map((d,i)=>`<th style="${new Date().getDay()===i+1?'background:#fff1d6':''}">週${d}</th>`).join('')}</tr>${['上午','下午'].map((h,hi)=>`<tr><td class="note">${h}</td>${[0,1,2,3,4].map(di=>`<td style="border-top:1px solid var(--line);padding:4px;${new Date().getDay()===di+1?'background:#fff1d6':''}">${esc(MYP.slots[di*2+hi]||'—')}</td>`).join('')}</tr>`).join('')}</table></details>`:''}
+ ${MYP.start?`<p style="margin-top:12px">實習開始日：<b>${esc(MYP.start)}</b> <span class="note">（老師已設定）</span></p>`:`<p style="margin-top:12px"><label>實習開始日：<input type="date" id="pst" value="${esc(st)}" style="font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:10px;padding:6px"></label> <button class="btn soft" id="psv" style="min-height:40px">儲存</button></p>`}
  ${P?`${P.today?`<p class="r" style="margin:14px 0 6px;font-size:18px">今天（第 ${P.today.w} 週・第 ${P.today.d+1} 天）</p>${P.today.items.map(itemRow).join('')||'<p class="note">今天沒有排課。</p>'}`:'<p class="note">實習還沒開始。</p>'}
   ${P.late.length?`<p class="r" style="margin:16px 0 6px;font-size:18px">之前還沒讀完（${P.late.length}）</p>${P.late.slice(0,15).map(itemRow).join('')}${P.late.length>15?`<p class="note">還有 ${P.late.length-15} 個…</p>`:''}`:''}
   <p class="r" style="margin:16px 0 6px;font-size:18px">整份課表</p>
-  ${PLAN.map(([w,cs])=>{const ds=P.days.filter(d=>d.w===w),all=ds.flatMap(d=>d.items),n=all.filter(itemDone).length;
+  ${WEEKS().map(([w,cs])=>{const ds=P.days.filter(d=>d.w===w),all=ds.flatMap(d=>d.items),n=all.filter(itemDone).length;
    return`<details class="li" ${P.today&&P.today.w===w?'open':''}><summary><b>第 ${w} 週</b>｜${cs.map(c=>esc(COURSE_NAME_OF(c))).join('、')}　<span class="note">${n}/${all.length}</span></summary>
    ${ds.map(d=>`<p style="margin:8px 0 2px"><b>第 ${d.d+1} 天</b></p>${d.items.map(itemRow).join('')||'<p class="note">（無）</p>'}`).join('')}</details>`}).join('')}`
  :'<p class="note">先設定實習開始日。</p>'}
  <p class="note" style="margin-top:12px">點單元會開啟課程網站。進度是讀這台裝置上的課程紀錄，換手機時在課程頁輸入同一個姓名就能接回。</p></div>`;
  document.getElementById('back').onclick=map;
- syncRemote(()=>{if(document.getElementById('pst'))planPage()});
- document.getElementById('psv').onclick=()=>{const v=document.getElementById('pst').value;if(v){sv('anq-start',v);queue({type:'每日課表',title:'設定開始日',note:v})}planPage()};
+ syncRemote(()=>{if(document.getElementById('plpg'))planPage()});syncMyPlan(()=>{if(document.getElementById('plpg'))planPage()});
+ const psv=document.getElementById('psv');if(psv)psv.onclick=()=>{const v=document.getElementById('pst').value;if(v){sv('anq-start',v);queue({type:'每日課表',title:'設定開始日',note:v})}planPage()};
 }
 function importCourses(txt){
  const re=/([^\n｜]+?)自學紀錄｜[^｜\n]*｜\s*([\d\/]+)[\s\S]*?完成單元：\s*(\d+)\s*\/\s*(\d+)(?:\s*測驗首答正確：\s*(\d+)\s*\/\s*(\d+))?/g;let m,n=0;
@@ -717,7 +757,7 @@ function notesPage(){const m=document.createElement('div');m.className='modal';d
  m.innerHTML=`<div class="sheet" role="dialog" aria-label="督導便條"><h3>📝 督導便條</h3>${NOTES.list.slice().reverse().map(n=>`<div class="li"><b>${esc(n.from)}</b> <span class="note">${new Date(n.t).toLocaleDateString('zh-TW')}</span><br><span style="white-space:pre-wrap">${esc(n.text)}</span></div>`).join('')||'<p>還沒有便條。</p>'}<div class="tools"><button class="btn" id="nclose">關閉</button></div></div>`;
  m.querySelector('#nclose').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
 function wireNotes(){const ok=document.getElementById('noteok');if(ok)ok.onclick=()=>{NOTES.list.filter(n=>!NOTES.read[n.id]).forEach(n=>{NOTES.read[n.id]=1;queue({type:'已讀留言',lesson:n.id,title:n.from})});sv('anq-notes',NOTES);confetti(30);map()};
- const al=document.getElementById('noteall');if(al)al.onclick=notesPage;syncNotes()}
+ const al=document.getElementById('noteall');if(al)al.onclick=notesPage;syncNotes();syncMyPlan(()=>{if(document.querySelector('.duo'))map()})}
 
 /* ===== LINE 提醒綁定：App 產生 6 位數綁定碼，學員傳給官方帳號 ===== */
 const LINE_OA='';/* 官方帳號加好友網址，例如 https://lin.ee/xxxx；申請好後填入 */
@@ -736,6 +776,7 @@ function map(){
  for(let k=ALL.length-1;k>=0;k--)if(ALL[k].ai)ALL.splice(k,1);
  stopVoice();
  if(!me)return regPage(map);
+ if(ld('anq-consent',null)===null)return consentPage(map);
  if(!seen.pro){return story(STORY.prologue,()=>{markSeen('pro');map()})}
  if(!seen.guide){setTimeout(()=>{if(!seen.guide)guide()},400)}
  window.scrollTo(0,0);
@@ -764,11 +805,11 @@ function map(){
   <button class="node ${allDone()?'done':''}" id="fin" ${allDone()?'':'disabled'}><span class="badge">${allDone()?'🎓':'🔒'}</span><span style="flex:1"><b>語言治療師 小安</b><br><span class="note">獨立、堅強、有專業</span></span></button></section>
  <div class="tools"><button class="btn soft" id="cplog">複製我的冒險紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
  ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
- <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button> <button class="btn soft" id="guideb" style="min-height:36px;padding:4px 14px;font-size:14px">📖 使用說明</button> <button class="btn soft" id="lineb" style="min-height:36px;padding:4px 14px;font-size:14px">📱 LINE 提醒</button><br>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
+ <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button> <button class="btn soft" id="guideb" style="min-height:36px;padding:4px 14px;font-size:14px">📖 使用說明</button> <button class="btn soft" id="lineb" style="min-height:36px;padding:4px 14px;font-size:14px">📱 LINE 提醒</button> <button class="btn soft" id="consentb" style="min-height:36px;padding:4px 14px;font-size:14px">🔒 研究同意</button><br>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
  app.querySelectorAll('.node[data-i]:not([disabled])').forEach(b=>b.onclick=()=>play(+b.dataset.i));
  const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story({...STORY.ending,vid:'end'},map);
  document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
- document.getElementById('guideb').onclick=()=>guide();document.getElementById('lineb').onclick=linePage;wireNotes();
+ document.getElementById('guideb').onclick=()=>guide();document.getElementById('lineb').onclick=linePage;document.getElementById('consentb').onclick=()=>consentPage(map);wireNotes();
  const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
  document.getElementById('cplog').onclick=copyLog;
