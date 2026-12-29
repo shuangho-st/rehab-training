@@ -60,4 +60,6 @@ recLesson=function(d,l){const first=!done[l.id];_rec.apply(this,arguments);markD
  setTimeout(()=>{burst(innerWidth/2,innerHeight-90,['⭐','🎉','✨','🌸'],first?18:6);
   dn&&first?toast(DEER,`「${d.name}」全部完成！🏅`,`鹿鹿老師：休息一下，喝杯熱可可再繼續。`)
    :toast(first?RAB:OWL,first?`完成一個單元！⭐`:'複習完成',`已完成 ${n}/${ALL.length}・連續學習 ${streak()} 天`)},60)};
+/* 頁面一開始的首頁是在包裝前畫的，重畫一次 */
+if(cur==='home'&&me&&!app.querySelector('.fn-hero'))home();
 })();
