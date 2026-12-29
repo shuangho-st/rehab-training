@@ -247,7 +247,7 @@ function moodCard(){
   <textarea id="mnote" placeholder="今天發生了什麼？（選填）" style="width:100%;margin-top:8px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)"></textarea></div></section>`;
 }
 function quest(q){
- if(!seen['q'+q.id])return story({title:q.title,lines:q.story,btn:'接下任務',bg:q.bg},()=>{markSeen('q'+q.id);quest(q)});
+ if(!seen['q'+q.id])return story({title:q.title,lines:q.story,btn:'接下任務',bg:q.bg,vid:'q-'+q.id},()=>{markSeen('q'+q.id);quest(q)});
  const st=quests[q.id]||(quests[q.id]={done:[],note:''});window.scrollTo(0,0);
  const draw=()=>{const all=st.done.length===q.steps.length;
   app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">${st.done.length} / ${q.steps.length}</span></div>
@@ -390,10 +390,13 @@ function voiceBtn(){
  const tw=twVoices().length||Object.keys(AUD).length;b.textContent=VO.on?(tw?'🔊 配音開':'🔊 配音開 ⚠️'):'🔇 配音關';b.title=tw?twVoices().map(v=>v.name).join('、'):'可在 Windows 設定 > 時間與語言 > 語音 新增「中文（台灣）」語音，或改用 Edge／Mac／手機開啟';b.setAttribute('aria-pressed',VO.on)}
 if(VO.ok){speechSynthesis.onvoiceschanged=()=>voiceBtn();setTimeout(voiceBtn,0)}
 const ART={b:'art/xiaoan.png',o:'art/owl.png',d:'art/deer.png'},NAME={b:'我（小安）',o:'阿梟督導',d:'鹿鹿老師',g:'長大的我'};
+/* 每段故事一支影片（12/29 使用者決定）：檔案放進 video/ 後把名稱加進這裡就會播放；沒有的段落用原本的背景圖 */
+const SEG_VIDS=new Set([]);
 function story(st,then){
+ if(!st.vids&&st.vid&&SEG_VIDS.has(st.vid))st={...st,vids:st.lines.map(()=>st.vid)};
  let k=0,lastBg='',lastWho='';window.scrollTo(0,0);
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const show=()=>{const [who,t,lbg]=st.lines[k],last=k===st.lines.length-1,vid=st.vids&&st.vids[k],bg=vid?'v:'+vid:(lbg||st.bg||'dorm');
+ const show=()=>{const ov=app.querySelector('.vnv'),ot=ov&&!ov.paused?ov.currentTime:0,om=ov?ov.muted:false;const [who,t,lbg]=st.lines[k],last=k===st.lines.length-1,vid=st.vids&&st.vids[k],bg=vid?'v:'+vid:(lbg||st.bg||'dorm');
   const newScene=bg!==lastBg,newWho=who!==lastWho;
   const fig=who==='g'?`<img class="vnc side l" src="${ART.o}" alt=""><img class="vnc main" src="${ART.b}" alt="長大的小安"><img class="vnc side r" src="${ART.d}" alt="">`
    :`<img class="vnc main" src="${ART[who]}" alt="${NAME[who]}">`;
@@ -406,7 +409,8 @@ function story(st,then){
   lastBg=bg;lastWho=who;
   const b=document.getElementById('nx'),tw=document.getElementById('tw');b.focus();
   const vv=app.querySelector('.vnv'),vs=document.getElementById('vsnd');
-  if(vv){vv.muted=false;vv.volume=.8;const pr=vv.play();if(pr)pr.catch(()=>{vv.muted=true;vv.play().catch(()=>{});if(vs){vs.hidden=false;vs.onclick=()=>{vv.muted=false;vv.play();vs.hidden=true}}})}
+  if(vv&&ov&&!newScene){vv.currentTime=ot;vv.muted=om}
+  if(vv&&ov&&!newScene&&!om){vv.play().catch(()=>{})}else if(vv){vv.muted=false;vv.volume=.8;const pr=vv.play();if(pr)pr.catch(()=>{vv.muted=true;vv.play().catch(()=>{});if(vs){vs.hidden=false;vs.onclick=()=>{vv.muted=false;vv.play();vs.hidden=true}}})}
   /* 2026-12-29 使用者：不要配音、不要打字效果，整段文字直接淡入 */
   const delay=reduce?0:newScene?900:newWho?250:0,p=t.length,timer=null,step=()=>{};
   tw.classList.remove('caret');tw.textContent=t;tw.style.animation=reduce?'none':`txtin .7s ease ${delay}ms both`;
@@ -712,7 +716,7 @@ function map(){
  ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
  <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
  app.querySelectorAll('.node[data-i]:not([disabled])').forEach(b=>b.onclick=()=>play(+b.dataset.i));
- const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story(STORY.ending,map);
+ const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story({...STORY.ending,vid:'end'},map);
  document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
  const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
@@ -729,7 +733,7 @@ function map(){
 
 function play(i){
  const c=ALL[i],wk='w'+c.wi;
- if(!seen[wk]){const w=STORY.worlds[c.wi];return story({title:`第 ${c.wi+1} 區｜${WORLDS[c.wi].name}`,lines:w.intro,bg:w.bg},()=>{markSeen(wk);play(i)})}
+ if(!seen[wk]){const w=STORY.worlds[c.wi];return story({title:`第 ${c.wi+1} 區｜${WORLDS[c.wi].name}`,lines:w.intro,bg:w.bg,vid:'w'+(c.wi+1)+'-in'},()=>{markSeen(wk);play(i)})}
  G={i,c,hearts:3,coins:0,found:new Set(),wrong:new Set(),fixOk:0,mood:'nervous',t0:Date.now(),hints:0,fx:{},who:'b',say:`這是我昨晚寫的${c.type}。阿梟督導說，霧裡藏了 ${Object.keys(c.errors).length} 個錯。我自己看不出來……陪我一起找好嗎？`};
  draw(true);
 }
@@ -843,9 +847,9 @@ function end(win){
  document.getElementById('mp').onclick=map;
  if(document.getElementById('cgo'))coachWire(c);
  app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
- if(win&&!wasDone&&worldDone(c.wi)){const w=STORY.worlds[c.wi],after=()=>{if(!wasAll&&allDone())story(STORY.ending,map);else map()};
+ if(win&&!wasDone&&worldDone(c.wi)){const w=STORY.worlds[c.wi],after=()=>{if(!wasAll&&allDone())story({...STORY.ending,vid:'end'},map);else map()};
   const t=app.querySelector('.tools');t.innerHTML=`<button class="btn" id="badge">領取徽章 ${w.icon}</button>`;
-  document.getElementById('badge').onclick=()=>story({title:`${WORLDS[c.wi].name}｜通關`,lines:w.clear,mood:'happy',btn:'回地圖',badge:w.icon,bg:w.bg},after);}
+  document.getElementById('badge').onclick=()=>story({title:`${WORLDS[c.wi].name}｜通關`,lines:w.clear,mood:'happy',btn:'回地圖',badge:w.icon,bg:w.bg,vid:'w'+(c.wi+1)+'-out'},after);}
 }
 map();
 }
