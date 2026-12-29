@@ -9,7 +9,7 @@ const PASS = 80;
 const PRACTICE_TYPES = ['模擬個案','觀察日誌'];
 
 function doPost(e) {
-  try { const b0 = JSON.parse(e.postData.contents || '{}'); if (b0.action === 'coach') return json_(coach_(b0)); if (b0.action === 'gen') return json_(gen_(b0)); if (b0.action === 'note') return json_(addNote_(b0)); if (Array.isArray(b0.events) && b0.destination !== undefined) return json_(lineWebhook_(b0)); } catch (err) { if (String(e.postData && e.postData.contents || '').indexOf('"action"') >= 0) return json_({ ok: false, error: String(err) }); }
+  try { const b0 = JSON.parse(e.postData.contents || '{}'); if (b0.action === 'coach') return json_(coach_(b0)); if (b0.action === 'gen') return json_(gen_(b0)); if (b0.action === 'note') return json_(addNote_(b0)); if (b0.action === 'setplan') return json_(setCfg_(b0)); if (Array.isArray(b0.events) && b0.destination !== undefined) return json_(lineWebhook_(b0)); } catch (err) { if (String(e.postData && e.postData.contents || '').indexOf('"action"') >= 0) return json_({ ok: false, error: String(err) }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -54,6 +54,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'overview') return json_(overview_(p));
   if (p.action === 'notes') return json_(notesFor_(p.name));
+  if (p.action === 'myplan') return json_(myPlan_(p.name));
   if (p.action === 'notesall') return json_(notesAll_(p));
   if (p.action !== 'progress' || !p.name) return json_({ ok: true, service: 'st-intern-courses' });
   const name = clean_(p.name), course = clean_(p.course);
@@ -144,6 +145,7 @@ function overview_(p) {
       c.last = Math.max(c.last, t);
     }
   });
+  const C = cfgAll_(); Object.keys(C).forEach(n => { if (people[n]) people[n].cfg = C[n]; });
   Object.keys(people).forEach(n => { const u = people[n]; u.last = u.last ? u.last.getTime() : 0; Object.keys(u.courses).forEach(k => u.courses[k].L = Object.keys(u.courses[k].L)); });
   return { ok: true, now: Date.now(), people: people };
 }
@@ -426,33 +428,37 @@ function learners_() {
   const P = {};
   readLogFull_().forEach(r => {
     if (!r.name) return;
-    const u = P[r.name] || (P[r.name] = { role: '', start: '', L: {}, S: {}, G: {}, moods: [], alerts: [], last: 0, weekLessons: 0 });
+    const u = P[r.name] || (P[r.name] = { role: '', start: '', L: {}, S: {}, G: {}, T: {}, moods: [], alerts: [], last: 0, weekLessons: 0 });
     if (r.role) u.role = r.role;
     const t = r.ts ? r.ts.getTime() : 0; u.last = Math.max(u.last, t);
     if (r.type === '每日課表') u.start = r.note.slice(0, 10);
     if (r.type === '單元完成') { u.L[r.course + '|' + r.lesson] = 1; if (t > Date.now() - 7 * 864e5) u.weekLessons++; }
     if (r.type === '模擬個案' && r.course === '小安的紀錄大冒險' && Number(r.score) > 0) u.G[r.lesson] = Math.max(u.G[r.lesson] || 0, Number(r.score));
     else if (r.type === '模擬個案') u.S[r.course + '|' + r.lesson] = Math.max(u.S[r.course + '|' + r.lesson] || 0, Number(r.score) || 0);
+    if (r.type === '自訂任務') u.T[r.lesson] = Number(r.score) !== 0;
     if (r.type === '心情溫度') u.moods.push({ t: t, s: Number(r.score) || 0, note: r.note });
     if (r.type === '求救通知' || r.type === '心情提醒') u.alerts.push({ t: t, type: r.type, title: r.title });
   });
+  const C = cfgAll_(); Object.keys(P).forEach(n => { const c = C[n]; if (c) { P[n].cfg = c; if (c.start) P[n].start = c.start; P[n].teachers = c.teachers; } });
   return P;
 }
 function itemDone_(u, it) {
   const [k, c, id] = it, cn = PLAN_CNAME[c];
   if (k === 'L') return !!u.L[cn + '|' + id];
+  if (k === 'T') return !!(u.T && u.T[id]);
   if (k === 'S') return id.split(',').every(s => (u.S[cn + '|' + s] || 0) >= 80);
   return !!u.G[id];
 }
 function planToday_(u, now) {
   if (!u.start) return null;
-  const i = Math.min(workdayIndex_(u.start, now || new Date()), PLAN_DAYS.length - 1);
+  const DAYS = planDaysFor_(u.cfg);
+  const i = Math.min(workdayIndex_(u.start, now || new Date()), DAYS.length - 1);
   if (i < 0) return { pre: true };
-  const [w, d, items] = PLAN_DAYS[i];
-  const past = PLAN_DAYS.slice(0, i).reduce((a, x) => a.concat(x[2]), []);
+  const [w, d, items] = DAYS[i];
+  const past = DAYS.slice(0, i).reduce((a, x) => a.concat(x[2]), []);
   return { w: w, d: d, items: items, todo: items.filter(x => !itemDone_(u, x)), behind: past.filter(x => !itemDone_(u, x)).length };
 }
-const itemText_ = it => (it[0] === 'G' ? '🎮 小安關卡' : (PLAN_SHORT[it[1]] || it[1])) + '｜' + it[3];
+const itemText_ = it => it[0] === 'T' ? '📌 ' + it[3] : (it[0] === 'G' ? '🎮 小安關卡' : (PLAN_SHORT[it[1]] || it[1])) + '｜' + it[3];
 
 // ===================== LINE 提醒 =====================
 // 指令碼屬性 LINE_TOKEN＝LINE 官方帳號 Messaging API 的 channel access token
@@ -552,7 +558,7 @@ function weeklyDigest() {
     if (m.some(x => x.s === 1)) flags.push('⚠️ 有一天很低落');
     if (!u.last || u.last < Date.now() - 5 * 864e5) flags.push('⚠️ 5 天以上沒使用');
     if (p && p.behind > 10) flags.push(`⚠️ 課表落後 ${p.behind} 個`);
-    out.push(`■ ${n}${flags.length ? '　' + flags.join('、') : '　目前沒有警訊'}`);
+    out.push(`■ ${n}${u.teachers && u.teachers.length ? '（' + u.teachers.join('、') + '）' : ''}${flags.length ? '　' + flags.join('、') : '　目前沒有警訊'}`);
     out.push(`心情（7 天）：${m.length ? m.map(x => Utilities.formatDate(new Date(x.t), 'Asia/Taipei', 'M/d') + ' ' + MOOD[x.s] + (x.note ? `（${x.note.slice(0, 30)}）` : '')).join('；') : '沒有記錄'}`);
     if (al.length) out.push(`求救／提醒：${al.map(a => Utilities.formatDate(new Date(a.t), 'Asia/Taipei', 'M/d') + ' ' + a.type + (a.title ? '・' + a.title : '')).join('；')}`);
     out.push(`這週讀完 ${u.weekLessons} 個單元${p && !p.pre ? `；課表在第 ${p.w} 週，之前還有 ${p.behind} 個沒完成` : '；還沒設定開始日'}`);
@@ -572,8 +578,74 @@ function setupTriggers() {
   ScriptApp.newTrigger('weeklyDigest').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).inTimezone('Asia/Taipei').create();
 }
 
+// ===================== 師生配對與個人課表 =====================
+// 「個人設定」表：學員｜帶的老師（逗號分隔）｜開始日｜每週課程 JSON｜自訂任務 JSON｜更新時間
+const SHEET_CFG = '個人設定';
+function cfgSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_CFG);
+  if (!sh) { sh = ss.insertSheet(SHEET_CFG); sh.getRange(1, 1, 1, 6).setValues([['學員', '帶的老師', '開始日', '每週課程', '自訂任務', '更新時間']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function cfgAll_() {
+  const sh = cfgSheet_(), last = sh.getLastRow(), out = {};
+  if (last > 1) sh.getRange(2, 1, last - 1, 5).getValues().forEach(v => {
+    const j = s => { try { return s ? JSON.parse(String(s)) : null; } catch (e) { return null; } };
+    if (v[0]) out[String(v[0])] = { teachers: String(v[1] || '').split(/[,，、]/).map(x => x.trim()).filter(Boolean), start: v[2] instanceof Date ? Utilities.formatDate(v[2], 'Asia/Taipei', 'yyyy-MM-dd') : String(v[2] || ''), weeks: j(v[3]), tasks: j(v[4]) || [] };
+  });
+  return out;
+}
+// 老師在教師總覽存設定（要教師密碼）；沒給的欄位保持原樣
+function setCfg_(b) {
+  if (!teacherOk_(b.key)) return { ok: false, error: 'key' };
+  const name = clean_(b.name); if (!name) return { ok: false, error: 'name' };
+  const sh = cfgSheet_(), last = sh.getLastRow();
+  let row = 0;
+  if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach((v, i) => { if (String(v[0]) === name) row = i + 2; });
+  if (!row) { sh.appendRow([name, '', '', '', '', new Date()]); row = sh.getLastRow(); sh.getRange(row, 3).setNumberFormat('@'); }
+  const cur = sh.getRange(row, 1, 1, 5).getValues()[0];
+  if (b.teachers !== undefined) cur[1] = (Array.isArray(b.teachers) ? b.teachers : String(b.teachers).split(/[,，、]/)).map(x => clean_(x)).filter(Boolean).join(',');
+  if (b.start !== undefined) cur[2] = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start)) ? String(b.start) : '';
+  if (b.weeks !== undefined) cur[3] = b.weeks ? JSON.stringify(b.weeks).slice(0, 20000) : '';
+  if (b.tasks !== undefined) cur[4] = JSON.stringify((b.tasks || []).slice(0, 200).map(t => ({ id: clean_(t.id) || 't' + Date.now().toString(36), w: Number(t.w) || 1, d: Math.min(5, Math.max(1, Number(t.d) || 1)), t: String(t.t || '').slice(0, 120) }))).slice(0, 20000);
+  sh.getRange(row, 1, 1, 6).setValues([[cur[0], cur[1], cur[2], cur[3], cur[4], new Date()]]);
+  return { ok: true, cfg: cfgAll_()[name] };
+}
+// 學員 App 讀自己的課表設定與已完成的自訂任務
+function myPlan_(name) {
+  name = clean_(name); const c = cfgAll_()[name] || {};
+  const done = {}; readLogFull_().forEach(r => { if (r.name === name && r.type === '自訂任務') done[r.lesson] = Number(r.score) === 0 ? 0 : 1; });
+  return { ok: true, start: c.start || '', weeks: c.weeks || null, tasks: c.tasks || [], teachers: c.teachers || [], done: Object.keys(done).filter(k => done[k]) };
+}
+// 依個人設定展開每天的項目（與 App 的算法相同）
+function planDaysFor_(cfg) {
+  const weeks = (cfg && cfg.weeks) || PLAN_DEFAULT, tasks = (cfg && cfg.tasks) || [];
+  if (!(cfg && (cfg.weeks || tasks.length))) return PLAN_DAYS;
+  const days = [], used = {};
+  weeks.forEach(([w, cs]) => {
+    const items = [];
+    cs.forEach(id => {
+      const c = PLAN_LES[id]; if (!c) return; used[id] = (used[id] || 0) + 1;
+      const share = weeks.filter(x => x[1].indexOf(id) >= 0).length, k = used[id], per = Math.ceil(c.L.length / share);
+      c.L.slice((k - 1) * per, k * per).forEach(([lid, t]) => items.push(['L', id, lid, t]));
+      if (k === share && c.C.length) items.push(['S', id, c.C.join(','), '完成模擬個案']);
+    });
+    PLAN_STAGES.filter(s => s[2] === w).forEach(s => items.push(['G', '', s[0], s[1]]));
+    for (let d = 0; d < 5; d++) {
+      const a = Math.floor(items.length * d / 5), b = Math.floor(items.length * (d + 1) / 5);
+      const its = items.slice(a, b);
+      tasks.filter(t => t.w === w && t.d === d + 1).forEach(t => its.push(['T', '', t.id, t.t]));
+      days.push([w, d + 1, its]);
+    }
+  });
+  return days;
+}
+
 // PLAN_DATA_START（由 tools/gen_plan_gs.js 產生，不要手改）
 const PLAN_DAYS = [[1,1,[["L","foundations","a1","病人辨識與病人安全"],["L","foundations","a2","感染控制：手部衛生與隔離"]]],[1,2,[["L","foundations","a3","病房安全與緊急狀況"],["L","foundations","b1","常用醫學縮寫"],["L","foundations","b2","會診流程與會診單"]]],[1,3,[["L","foundations","b3","SOAP 紀錄怎麼寫"],["L","foundations","b4","交班與跨團隊溝通"],["L","foundations","c1","ICF 架構與以人為中心"]]],[1,4,[["L","foundations","c2","專業倫理與隱私"],["L","foundations","c3","與病人和家屬溝通"],["L","foundations","d1","實證臨床入門"]]],[1,5,[["L","foundations","d2","SNAPPS：個案報告的方法"],["L","foundations","d3","觀察日誌與反思"],["S","foundations","s1,s2,s3","完成模擬個案"]]],[2,1,[["L","dysphagia","a1","正常吞嚥：四期與六道瓣膜"],["L","dysphagia","a2","神經控制與不同病灶的表現"],["L","dysphagia","a3","吞嚥與呼吸的協調"]]],[2,2,[["L","dysphagia","b1","接到會診：病歷要看什麼"],["L","dysphagia","b2","進病房前：安全與感控"],["L","dysphagia","b3","與護理師、家屬的溝通"],["L","dysphagia","b4","紀錄與建議的寫法"]]],[2,3,[["L","dysphagia","c1","篩檢工具與它們的限制"],["L","dysphagia","c2","口腔動作與腦神經檢查"],["L","dysphagia","c3","試餵流程與停止標準"],["L","dysphagia","c4","IDDSI 質地分級"]]],[2,4,[["L","dysphagia","c5","代償策略"],["L","dysphagia","d1","靜默吸入與高風險族群"],["L","dysphagia","d2","何時安排儀器檢查"],["L","dysphagia","d3","把評估變成建議"]]],[2,5,[["S","dysphagia","s1,s2,s3","完成模擬個案"],["G","","au1","床邊吞嚥評估｜左側中風第 5 天"],["G","","au2","床邊吞嚥評估｜巴金森氏症、吸入性肺炎後"],["G","","au3","床邊吞嚥評估｜腦幹中風、氣切"]]],[3,1,[["L","dysphagia-tx","a1","代償策略與復健訓練"],["L","dysphagia-tx","a2","神經可塑性與運動劑量"],["L","dysphagia-tx","a3","目標設定與成效指標"]]],[3,2,[["L","dysphagia-tx","b1","依生理問題選擇治療"],["L","dysphagia-tx","b2","舌與咽部的訓練"],["L","dysphagia-tx","b3","舌骨喉部上抬與環咽開口"],["L","dysphagia-tx","b4","氣道保護手法與呼氣肌力訓練"]]],[3,3,[["L","dysphagia-tx","c1","神經肌肉電刺激（NMES）"],["L","dysphagia-tx","c2","生物回饋與其他刺激方法"],["L","dysphagia-tx","c3","以進食為核心的結構化療程"],["L","dysphagia-tx","d1","中風後吞嚥治療與管路移除"]]],[3,4,[["L","dysphagia-tx","d2","頭頸癌病人的吞嚥治療"],["L","dysphagia-tx","d3","衰弱與失智長者：照護目標與共享決策"],["L","dysphagia-tx","d4","氣切病人的吞嚥與說話瓣膜"],["L","dysphagia-tx","d5","家屬衛教與居家練習"]]],[3,5,[["S","dysphagia-tx","s1,s2,s3","完成模擬個案"],["G","","w1","吞嚥｜水嗆咳後還能不能練喝水"],["G","","w2","吞嚥｜意識不佳、氣切病人的口腔刺激"],["G","","w5","吞嚥運動｜高齡、急性咽炎"]]],[4,1,[["L","instrumental","a1","VFSS 與 FEES 的比較"],["L","instrumental","a2","檢查前的準備與流程"]]],[4,2,[["L","instrumental","a3","安全與團隊合作"],["L","instrumental","b1","看什麼：各期的觀察重點"]]],[4,3,[["L","instrumental","b2","吸入的時機與機轉"],["L","instrumental","b3","殘留的判讀與量表"]]],[4,4,[["L","instrumental","c1","報告的寫法"],["L","instrumental","c2","從檢查到治療計畫"]]],[4,5,[["L","instrumental","c3","常見的判讀陷阱"],["S","instrumental","s1,s2","完成模擬個案"]]],[5,1,[["L","aphasia","a1","語言優勢半球與語言網絡"],["L","aphasia","a2","關鍵構造與對應症狀"]]],[5,2,[["L","aphasia","a3","血管分佈與常見病灶型態"],["L","aphasia","a4","雙流模型與進行性失語的病灶"]]],[5,3,[["L","aphasia","b1","流暢度：怎麼判斷才不會錯"],["L","aphasia","b2","聽理解障礙的層次"]]],[5,4,[["L","aphasia","b3","複誦與錯語的種類"],["L","aphasia","b4","命名困難與重要鑑別"]]],[5,5,[["L","aphasia","c1","八型總表"],["L","aphasia","c2","三問決策流程（互動練習）"],["L","aphasia","c3","皮質下失語與其他特殊情況"]]],[6,1,[["L","aphasia","d1","評估前：個案史與影響因素"],["L","aphasia","d2","自發言語樣本：收集與分析"],["L","aphasia","d3","理解與複誦的探測設計"]]],[6,2,[["L","aphasia","d4","命名探測與提示階層"],["L","aphasia","d5","功能性溝通與評估摘要"],["L","aphasia","e0","失語症治療原則"],["L","aphasia","e1","從測驗結果到問題清單"]]],[6,3,[["L","aphasia","e2","治療取向與方法選擇"],["L","aphasia","e3","提示階層與治療中的回饋"],["L","aphasia","e4","治療目標的寫法"],["L","aphasia","e5","劑量、成效與家屬"]]],[6,4,[["L","strategy-goal","a1","從表現找線索"],["L","strategy-goal","a2","提示階層與記錄"],["L","strategy-goal","b1","從他人提醒到自行覺察"],["L","strategy-goal","b2","語誤出現時怎麼回應"]]],[6,5,[["L","strategy-goal","c1","治療目的比動作標準重要"],["L","strategy-goal","c2","SOVT 與吞嚥安全"],["S","strategy-goal","s1,s2,s3","完成模擬個案"],["G","","w3","失語症｜詞彙提取策略課"]]],[7,1,[["L","motor-speech","a1","言語產生的運動控制"],["L","motor-speech","a2","Mayo 分類（一）：弛緩型、痙攣型、單側上運動神經元型"],["L","motor-speech","a3","Mayo 分類（二）：運動失調型、運動不足型、運動過度型、混合型"]]],[7,2,[["L","motor-speech","a4","言語失用（AOS）"],["L","motor-speech","b1","評估前與口腔周邊檢查"],["L","motor-speech","b2","言語作業：持續發聲、交替運動與朗讀"]]],[7,3,[["L","motor-speech","b3","聽知覺判讀：怎麼從聲音找出類型"],["L","motor-speech","b4","可理解度與溝通功能"],["L","motor-speech","b5","評估摘要與鑑別診斷"],["L","motor-speech","c1","動作學習原則"]]],[7,4,[["L","motor-speech","c2","構音障礙治療：依次系統"],["L","motor-speech","c3","言語失用治療"],["L","motor-speech","c4","輔助溝通與溝通夥伴訓練"]]],[7,5,[["L","motor-speech","d1","病房床邊的言語評估"],["L","motor-speech","d2","目標設定與治療計畫"],["S","motor-speech","s1,s2,s3","完成模擬個案"],["G","","w4","右腦中風｜呼吸與發聲課"]]],[8,1,[["L","dysarthria-plan","a1","評估前準備"],["L","dysarthria-plan","a2","評估流程與時間分配"],["L","dysarthria-plan","a3","聽知覺評分：用評分表記錄"],["L","dysarthria-plan","a4","計算可理解度與溝通效率"]]],[8,2,[["L","dysarthria-plan","b1","整理發現：哪個問題影響最大"],["L","dysarthria-plan","b2","寫評估摘要"],["L","dysarthria-plan","c1","問題清單與優先順序"],["L","dysarthria-plan","c2","可刺激性測試：先試再決定"]]],[8,3,[["L","dysarthria-plan","c3","寫治療目標"],["L","dysarthria-plan","c4","設計每一次治療"],["L","dysarthria-plan","c5","追蹤成效與調整計畫"],["S","dysarthria-plan","s1,s2,s3","完成模擬個案"],["L","neurogenic-fluency","a1","什麼是後天神經性不流暢"]]],[8,4,[["L","neurogenic-fluency","a2","和其他不流暢的鑑別"],["L","neurogenic-fluency","a3","心因性不流暢的辨認與態度"],["L","neurogenic-fluency","b1","個案史與評估前準備"],["L","neurogenic-fluency","b2","言語樣本的收集與分析"]]],[8,5,[["L","neurogenic-fluency","b3","鑑別與評估摘要"],["L","neurogenic-fluency","c1","治療取向與策略"],["L","neurogenic-fluency","c2","撰寫治療目標"],["L","neurogenic-fluency","c3","每次治療的安排與成效追蹤"],["S","neurogenic-fluency","s1,s2,s3","完成模擬個案"]]],[9,1,[["L","aphasia-aac","a1","為什麼失語症病人需要溝通輔具"],["L","aphasia-aac","a2","失語症病人的輔具類型"]]],[9,2,[["L","aphasia-aac","a3","設計原則"],["L","aphasia-aac","b1","要評估的能力"]]],[9,3,[["L","aphasia-aac","b2","溝通需求詢問表單：要問什麼"],["L","aphasia-aac","b3","溝通需求詢問表單：怎麼設計"]]],[9,4,[["L","aphasia-aac","c1","版面組織的思考模式"],["L","aphasia-aac","c2","符號、格數、字級與色彩"]]],[9,5,[["L","aphasia-aac","c3","建置、訓練與更新"],["S","aphasia-aac","s1,s2","完成模擬個案"]]],[10,1,[["L","head-neck","a1","手術對吞嚥與說話的影響"],["L","head-neck","a2","放射與化學治療的影響"]]],[10,2,[["L","head-neck","a3","生活品質與心理"],["L","head-neck","b1","治療前與治療中：預防"]]],[10,3,[["L","head-neck","b2","術後與治療後的復健"],["L","head-neck","b3","張口困難"]]],[10,4,[["L","head-neck","c1","全喉切除後的發聲方式"],["L","head-neck","c2","口腔術後的構音"]]],[10,5,[["L","head-neck","c3","造口照護與團隊支持"],["S","head-neck","s1,s2","完成模擬個案"]]],[11,1,[["L","tracheostomy","a1","認識氣切管：構造與功能"],["L","tracheostomy","a4","不同種類氣切管的比較"]]],[11,2,[["L","tracheostomy","a2","氣切對溝通的影響"],["L","tracheostomy","a3","氣切對吞嚥的影響"]]],[11,3,[["L","tracheostomy","b1","說話瓣膜的原理與條件"],["L","tracheostomy","b2","試戴流程"]]],[11,4,[["L","tracheostomy","b3","監測與停止標準"],["L","tracheostomy","c1","氣切病人的吞嚥評估"]]],[11,5,[["L","tracheostomy","c2","說話瓣膜與吞嚥"],["L","tracheostomy","c3","拔管的過程與團隊合作"],["S","tracheostomy","s1,s2","完成模擬個案"]]],[12,1,[["L","cognitive-communication","a1","認知與溝通的關係"],["L","cognitive-communication","a2","篩檢與標準化評估"]]],[12,2,[["L","cognitive-communication","a3","功能性評估"],["L","cognitive-communication","b1","右半球損傷的溝通特徵"]]],[12,3,[["L","cognitive-communication","b2","腦外傷的認知溝通"],["L","cognitive-communication","b3","介入：策略訓練與外在輔助"]]],[12,4,[["L","cognitive-communication","c1","失智症的溝通變化"],["L","cognitive-communication","c2","失智症的介入"]]],[12,5,[["L","cognitive-communication","c3","照顧者溝通訓練"],["S","cognitive-communication","s1,s2","完成模擬個案"]]],[13,1,[["L","voice","a1","發聲生理"],["L","voice","a2","嗓音評估流程"]]],[13,2,[["L","voice","a3","聽知覺與簡易測量"],["L","voice","b1","結構性：聲帶結節、息肉與囊腫"]]],[13,3,[["L","voice","b2","神經性：聲帶麻痺與巴金森氏症"],["L","voice","b3","功能性：肌肉緊張性發聲障礙"]]],[13,4,[["L","voice","c1","嗓音衛生與用聲調整"],["L","voice","c2","直接嗓音治療技巧"]]],[13,5,[["L","voice","c3","類化與成效追蹤"],["S","voice","s1,s2","完成模擬個案"]]],[14,1,[["L","aac","a1","輔助溝通的類型"],["L","aac","a2","適用對象"]]],[14,2,[["L","aac","a3","常見迷思"],["L","aac","b1","特徵配對的評估架構"]]],[14,3,[["L","aac","b2","動作與選擇方式"],["L","aac","b3","語言與符號"]]],[14,4,[["L","aac","c1","建置與教學"],["L","aac","c2","溝通夥伴訓練"]]],[14,5,[["L","aac","c3","追蹤與資源"],["S","aac","s1,s2","完成模擬個案"]]],[15,1,[["L","elderly-care","a1","老化與吞嚥"],["L","elderly-care","a2","衰弱與肌少症"]]],[15,2,[["L","elderly-care","a3","多重用藥與吞嚥"],["L","elderly-care","b1","機構住民的吞嚥篩檢與評估"]]],[15,3,[["L","elderly-care","b2","用餐環境與餵食技巧"],["L","elderly-care","b3","口腔照護"]]],[15,4,[["L","elderly-care","c1","舒適進食與照護目標"],["L","elderly-care","c2","共享決策的實作"]]],[15,5,[["L","elderly-care","c3","與機構團隊合作"],["S","elderly-care","s1,s2","完成模擬個案"]]],[16,1,[["L","interprofessional","a1","團隊成員的角色"],["L","interprofessional","a2","跨團隊溝通"]]],[16,2,[["L","interprofessional","a3","團隊會議與家庭會議"],["L","interprofessional","b1","共享決策的概念與步驟"]]],[16,3,[["L","interprofessional","b2","決策輔助工具"],["L","interprofessional","b3","在吞嚥照護中的應用"]]],[16,4,[["L","interprofessional","c1","傳達困難的消息"],["L","interprofessional","c2","拒絕治療與不遵從建議"]]],[16,5,[["L","interprofessional","c3","倫理原則與困境"],["S","interprofessional","s1,s2","完成模擬個案"]]],[17,1,[["L","evidence","a1","從臨床問題到可搜尋的問題"],["L","evidence","a2","搜尋策略"]]],[17,2,[["L","evidence","a3","資料庫與資源"],["L","evidence","b1","證據等級與研究設計"]]],[17,3,[["L","evidence","b2","評讀一篇治療研究"],["L","evidence","b3","把證據用在病人身上"]]],[17,4,[["L","evidence","c1","成效測量與單一個案設計"],["L","evidence","c2","個案報告的寫法"]]],[17,5,[["L","evidence","c3","發表與倫理"],["S","evidence","s1,s2","完成模擬個案"]]],[18,1,[]],[18,2,[["L","capstone","a1","獨立執業需要的能力"]]],[18,3,[]],[18,4,[["L","capstone","a2","總結評核方式"]]],[18,5,[["S","capstone","s1,s2,s3,s4,s5","完成模擬個案"]]]];
 const PLAN_CNAME = {"aac":"輔助溝通系統（AAC）","aphasia":"失語症","aphasia-aac":"失語症溝通輔具設計","capstone":"綜合複習與總結評量","cognitive-communication":"成人認知溝通障礙","dysarthria-plan":"吶吃評估與治療計畫設計","dysphagia":"吞嚥","dysphagia-tx":"吞嚥治療","elderly-care":"高齡與護理之家吞嚥照護","evidence":"實證臨床與個案報告","foundations":"臨床基礎與專業規範","head-neck":"頭頸癌的吞嚥與溝通","instrumental":"儀器吞嚥檢查判讀","interprofessional":"跨團隊合作與共享決策","motor-speech":"運動言語","neurogenic-fluency":"神經性不流暢：評估與治療計畫設計","strategy-goal":"選對策略、訂對目標","tracheostomy":"氣切與說話瓣膜","voice":"嗓音障礙"};
 const PLAN_SHORT = {"foundations":"臨床基礎與專業規範","dysphagia":"成人吞嚥評估","dysphagia-tx":"成人吞嚥治療","aphasia":"成人失語症","motor-speech":"運動言語障礙","dysarthria-plan":"吶吃評估與治療計畫設計","neurogenic-fluency":"神經性不流暢","aphasia-aac":"失語症溝通輔具設計","aac":"輔助溝通系統","cognitive-communication":"成人認知溝通障礙","voice":"嗓音障礙","tracheostomy":"氣切與說話瓣膜","head-neck":"頭頸癌的吞嚥與溝通","instrumental":"儀器吞嚥檢查判讀","elderly-care":"高齡與護理之家吞嚥照護","evidence":"實證臨床與個案報告","interprofessional":"跨團隊合作與共享決策","strategy-goal":"選對策略、訂對目標","capstone":"綜合複習與總結評量"};
+const PLAN_DEFAULT = [[1,["foundations"]],[2,["dysphagia"]],[3,["dysphagia-tx"]],[4,["instrumental"]],[5,["aphasia"]],[6,["aphasia","strategy-goal"]],[7,["motor-speech"]],[8,["dysarthria-plan","neurogenic-fluency"]],[9,["aphasia-aac"]],[10,["head-neck"]],[11,["tracheostomy"]],[12,["cognitive-communication"]],[13,["voice"]],[14,["aac"]],[15,["elderly-care"]],[16,["interprofessional"]],[17,["evidence"]],[18,["capstone"]]];
+const PLAN_LES = {"aac":{"L":[["a1","輔助溝通的類型"],["a2","適用對象"],["a3","常見迷思"],["b1","特徵配對的評估架構"],["b2","動作與選擇方式"],["b3","語言與符號"],["c1","建置與教學"],["c2","溝通夥伴訓練"],["c3","追蹤與資源"]],"C":["s1","s2"]},"aphasia":{"L":[["a1","語言優勢半球與語言網絡"],["a2","關鍵構造與對應症狀"],["a3","血管分佈與常見病灶型態"],["a4","雙流模型與進行性失語的病灶"],["b1","流暢度：怎麼判斷才不會錯"],["b2","聽理解障礙的層次"],["b3","複誦與錯語的種類"],["b4","命名困難與重要鑑別"],["c1","八型總表"],["c2","三問決策流程（互動練習）"],["c3","皮質下失語與其他特殊情況"],["d1","評估前：個案史與影響因素"],["d2","自發言語樣本：收集與分析"],["d3","理解與複誦的探測設計"],["d4","命名探測與提示階層"],["d5","功能性溝通與評估摘要"],["e0","失語症治療原則"],["e1","從測驗結果到問題清單"],["e2","治療取向與方法選擇"],["e3","提示階層與治療中的回饋"],["e4","治療目標的寫法"],["e5","劑量、成效與家屬"]],"C":[]},"aphasia-aac":{"L":[["a1","為什麼失語症病人需要溝通輔具"],["a2","失語症病人的輔具類型"],["a3","設計原則"],["b1","要評估的能力"],["b2","溝通需求詢問表單：要問什麼"],["b3","溝通需求詢問表單：怎麼設計"],["c1","版面組織的思考模式"],["c2","符號、格數、字級與色彩"],["c3","建置、訓練與更新"]],"C":["s1","s2"]},"capstone":{"L":[["a1","獨立執業需要的能力"],["a2","總結評核方式"]],"C":["s1","s2","s3","s4","s5"]},"cognitive-communication":{"L":[["a1","認知與溝通的關係"],["a2","篩檢與標準化評估"],["a3","功能性評估"],["b1","右半球損傷的溝通特徵"],["b2","腦外傷的認知溝通"],["b3","介入：策略訓練與外在輔助"],["c1","失智症的溝通變化"],["c2","失智症的介入"],["c3","照顧者溝通訓練"]],"C":["s1","s2"]},"dysarthria-plan":{"L":[["a1","評估前準備"],["a2","評估流程與時間分配"],["a3","聽知覺評分：用評分表記錄"],["a4","計算可理解度與溝通效率"],["b1","整理發現：哪個問題影響最大"],["b2","寫評估摘要"],["c1","問題清單與優先順序"],["c2","可刺激性測試：先試再決定"],["c3","寫治療目標"],["c4","設計每一次治療"],["c5","追蹤成效與調整計畫"]],"C":["s1","s2","s3"]},"dysphagia":{"L":[["a1","正常吞嚥：四期與六道瓣膜"],["a2","神經控制與不同病灶的表現"],["a3","吞嚥與呼吸的協調"],["b1","接到會診：病歷要看什麼"],["b2","進病房前：安全與感控"],["b3","與護理師、家屬的溝通"],["b4","紀錄與建議的寫法"],["c1","篩檢工具與它們的限制"],["c2","口腔動作與腦神經檢查"],["c3","試餵流程與停止標準"],["c4","IDDSI 質地分級"],["c5","代償策略"],["d1","靜默吸入與高風險族群"],["d2","何時安排儀器檢查"],["d3","把評估變成建議"]],"C":["s1","s2","s3"]},"dysphagia-tx":{"L":[["a1","代償策略與復健訓練"],["a2","神經可塑性與運動劑量"],["a3","目標設定與成效指標"],["b1","依生理問題選擇治療"],["b2","舌與咽部的訓練"],["b3","舌骨喉部上抬與環咽開口"],["b4","氣道保護手法與呼氣肌力訓練"],["c1","神經肌肉電刺激（NMES）"],["c2","生物回饋與其他刺激方法"],["c3","以進食為核心的結構化療程"],["d1","中風後吞嚥治療與管路移除"],["d2","頭頸癌病人的吞嚥治療"],["d3","衰弱與失智長者：照護目標與共享決策"],["d4","氣切病人的吞嚥與說話瓣膜"],["d5","家屬衛教與居家練習"]],"C":["s1","s2","s3"]},"elderly-care":{"L":[["a1","老化與吞嚥"],["a2","衰弱與肌少症"],["a3","多重用藥與吞嚥"],["b1","機構住民的吞嚥篩檢與評估"],["b2","用餐環境與餵食技巧"],["b3","口腔照護"],["c1","舒適進食與照護目標"],["c2","共享決策的實作"],["c3","與機構團隊合作"]],"C":["s1","s2"]},"evidence":{"L":[["a1","從臨床問題到可搜尋的問題"],["a2","搜尋策略"],["a3","資料庫與資源"],["b1","證據等級與研究設計"],["b2","評讀一篇治療研究"],["b3","把證據用在病人身上"],["c1","成效測量與單一個案設計"],["c2","個案報告的寫法"],["c3","發表與倫理"]],"C":["s1","s2"]},"foundations":{"L":[["a1","病人辨識與病人安全"],["a2","感染控制：手部衛生與隔離"],["a3","病房安全與緊急狀況"],["b1","常用醫學縮寫"],["b2","會診流程與會診單"],["b3","SOAP 紀錄怎麼寫"],["b4","交班與跨團隊溝通"],["c1","ICF 架構與以人為中心"],["c2","專業倫理與隱私"],["c3","與病人和家屬溝通"],["d1","實證臨床入門"],["d2","SNAPPS：個案報告的方法"],["d3","觀察日誌與反思"]],"C":["s1","s2","s3"]},"head-neck":{"L":[["a1","手術對吞嚥與說話的影響"],["a2","放射與化學治療的影響"],["a3","生活品質與心理"],["b1","治療前與治療中：預防"],["b2","術後與治療後的復健"],["b3","張口困難"],["c1","全喉切除後的發聲方式"],["c2","口腔術後的構音"],["c3","造口照護與團隊支持"]],"C":["s1","s2"]},"instrumental":{"L":[["a1","VFSS 與 FEES 的比較"],["a2","檢查前的準備與流程"],["a3","安全與團隊合作"],["b1","看什麼：各期的觀察重點"],["b2","吸入的時機與機轉"],["b3","殘留的判讀與量表"],["c1","報告的寫法"],["c2","從檢查到治療計畫"],["c3","常見的判讀陷阱"]],"C":["s1","s2"]},"interprofessional":{"L":[["a1","團隊成員的角色"],["a2","跨團隊溝通"],["a3","團隊會議與家庭會議"],["b1","共享決策的概念與步驟"],["b2","決策輔助工具"],["b3","在吞嚥照護中的應用"],["c1","傳達困難的消息"],["c2","拒絕治療與不遵從建議"],["c3","倫理原則與困境"]],"C":["s1","s2"]},"motor-speech":{"L":[["a1","言語產生的運動控制"],["a2","Mayo 分類（一）：弛緩型、痙攣型、單側上運動神經元型"],["a3","Mayo 分類（二）：運動失調型、運動不足型、運動過度型、混合型"],["a4","言語失用（AOS）"],["b1","評估前與口腔周邊檢查"],["b2","言語作業：持續發聲、交替運動與朗讀"],["b3","聽知覺判讀：怎麼從聲音找出類型"],["b4","可理解度與溝通功能"],["b5","評估摘要與鑑別診斷"],["c1","動作學習原則"],["c2","構音障礙治療：依次系統"],["c3","言語失用治療"],["c4","輔助溝通與溝通夥伴訓練"],["d1","病房床邊的言語評估"],["d2","目標設定與治療計畫"]],"C":["s1","s2","s3"]},"neurogenic-fluency":{"L":[["a1","什麼是後天神經性不流暢"],["a2","和其他不流暢的鑑別"],["a3","心因性不流暢的辨認與態度"],["b1","個案史與評估前準備"],["b2","言語樣本的收集與分析"],["b3","鑑別與評估摘要"],["c1","治療取向與策略"],["c2","撰寫治療目標"],["c3","每次治療的安排與成效追蹤"]],"C":["s1","s2","s3"]},"strategy-goal":{"L":[["a1","從表現找線索"],["a2","提示階層與記錄"],["b1","從他人提醒到自行覺察"],["b2","語誤出現時怎麼回應"],["c1","治療目的比動作標準重要"],["c2","SOVT 與吞嚥安全"]],"C":["s1","s2","s3"]},"tracheostomy":{"L":[["a1","認識氣切管：構造與功能"],["a4","不同種類氣切管的比較"],["a2","氣切對溝通的影響"],["a3","氣切對吞嚥的影響"],["b1","說話瓣膜的原理與條件"],["b2","試戴流程"],["b3","監測與停止標準"],["c1","氣切病人的吞嚥評估"],["c2","說話瓣膜與吞嚥"],["c3","拔管的過程與團隊合作"]],"C":["s1","s2"]},"voice":{"L":[["a1","發聲生理"],["a2","嗓音評估流程"],["a3","聽知覺與簡易測量"],["b1","結構性：聲帶結節、息肉與囊腫"],["b2","神經性：聲帶麻痺與巴金森氏症"],["b3","功能性：肌肉緊張性發聲障礙"],["c1","嗓音衛生與用聲調整"],["c2","直接嗓音治療技巧"],["c3","類化與成效追蹤"]],"C":["s1","s2"]}};
+const PLAN_STAGES = [["au1","床邊吞嚥評估｜左側中風第 5 天",2],["au2","床邊吞嚥評估｜巴金森氏症、吸入性肺炎後",2],["au3","床邊吞嚥評估｜腦幹中風、氣切",2],["w1","吞嚥｜水嗆咳後還能不能練喝水",3],["w2","吞嚥｜意識不佳、氣切病人的口腔刺激",3],["w5","吞嚥運動｜高齡、急性咽炎",3],["w3","失語症｜詞彙提取策略課",6],["w4","右腦中風｜呼吸與發聲課",7]];
 // PLAN_DATA_END
