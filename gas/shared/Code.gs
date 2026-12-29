@@ -9,7 +9,7 @@ const PASS = 80;
 const PRACTICE_TYPES = ['模擬個案','觀察日誌'];
 
 function doPost(e) {
-  try { const b0 = JSON.parse(e.postData.contents || '{}'); if (b0.action === 'coach') return json_(coach_(b0)); } catch (err) { if (String(e.postData && e.postData.contents || '').indexOf('"coach"') >= 0) return json_({ ok: false, error: String(err) }); }
+  try { const b0 = JSON.parse(e.postData.contents || '{}'); if (b0.action === 'coach') return json_(coach_(b0)); if (b0.action === 'gen') return json_(gen_(b0)); } catch (err) { if (String(e.postData && e.postData.contents || '').indexOf('"action"') >= 0) return json_({ ok: false, error: String(err) }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -228,4 +228,103 @@ function coach_(b) {
 // 授權外部連線用：在編輯器選這個函式執行一次，看執行紀錄
 function testCoach() {
   console.log(JSON.stringify(coach_({ name: '測試', title: '床邊吞嚥評估', ref: '虛構個案', errors: [{ title: '沒咳嗽＝沒吸入', why: '可能靜默吸入', fix: '綜合多項徵象' }], text: '小安你評估很認真！不過沒咳嗽不代表沒吸入，你覺得還可以觀察哪些徵象呢？' })));
+}
+
+const GEN_SCHEMA = {
+  type: 'OBJECT', required: ['title', 'ref', 'intro', 'secs', 'think'],
+  properties: {
+    title: { type: 'STRING' }, ref: { type: 'STRING' }, intro: { type: 'STRING' },
+    secs: { type: 'ARRAY', items: { type: 'OBJECT', required: ['h', 'lines'], properties: {
+      h: { type: 'STRING' },
+      lines: { type: 'ARRAY', items: { type: 'OBJECT', required: ['t', 'e'], properties: { t: { type: 'STRING' }, e: { type: 'STRING' } } } } } } },
+    think: { type: 'ARRAY', items: { type: 'OBJECT', required: ['id', 'text'], properties: { id: { type: 'STRING' }, text: { type: 'STRING' } } } }
+  }
+};
+// AI 出新題（測試中）：從審過的錯誤庫挑錯，AI 只編新的虛構個案與紀錄寫法。
+// 回傳與遊戲關卡相同格式；伺服器會檢查每個錯誤都來自錯誤庫。
+function gen_(b) {
+  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!key) return { ok: false, error: 'AI 出題尚未開通' };
+  const bank = (Array.isArray(b.bank) ? b.bank : []).slice(0, 40)
+    .map(x => ({ id: clean_(x.id), sev: clean_(x.sev), title: clean_(x.title), why: String(x.why || '').slice(0, 200), fix: String(x.fix || '').slice(0, 200) }))
+    .filter(x => x.id && x.title);
+  if (bank.length < 4) return { ok: false, error: '錯誤庫不足' };
+  const n = Math.min(6, Math.max(4, Number(b.n) || 5));
+  const name = clean_(b.name) || 'anon';
+  const cache = CacheService.getScriptCache();
+  const ck = 'gen_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd') + '_' + name;
+  const used = Number(cache.get(ck) || 0);
+  if (used >= COACH_DAILY) return { ok: false, error: '今天的 AI 出題次數用完了，明天再來' };
+  cache.put(ck, String(used + 1), 21600);
+  // 由程式隨機挑錯誤與個案基本資料，AI 不能自己選，題目才會每次不同
+  const pick = bank.slice().sort(() => Math.random() - 0.5).slice(0, n);
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const persona = `${rnd(['陳','林','黃','張','李','王','吳','劉','蔡','楊','許','鄭','謝','郭','洪','曾','邱','廖','賴','周'])}${rnd(['先生','女士'])}（虛構），${45 + Math.floor(Math.random() * 46)} 歲`;
+  const prompt = [
+    '你是語言治療臨床教師，替教學遊戲出一份「實習生小安寫的、藏有錯誤的紀錄」。',
+    `個案基本資料固定用：${persona}。診斷與病程由你設計，但要讓下面指定的錯誤都合理出現，且左右側、失語、偏癱等設定要符合神經解剖。`,
+    `紀錄類型：${clean_(b.type) || '床邊吞嚥評估'}。`,
+    '規則：',
+    '1. 個案完全虛構：姓氏＋先生/女士＋（虛構），不可用真實人名、醫院、日期。年齡 45–90 歲。',
+    `2. 下面 ${n} 個錯誤全部都要用到，每個寫成一句紀錄裡的句子，e 填它的 id；一句只放一個錯誤。不可自創其他錯誤。`,
+    '3. 另外寫 4–6 句「正確、合理」的句子當干擾，e 留空。正確句子必須完全符合臨床常規、沒有任何爭議，不可以偷偷包含錯誤庫裡任何一種錯誤（例如嗜睡時試餵、血氧下降卻說穩定）。寧可平淡，例如客觀觀察、標準流程、適當轉介。',
+    '4. 個案設定要讓這些錯誤合理出現（例如有氣切相關錯誤，個案就要有氣切）。',
+    '5. 分成 2–3 段（例如：病歷與主觀、評估過程、建議），每段 2–4 句，每句 15–45 字，繁體中文、台灣醫院用語。',
+    '6. intro 是小安交報告時的一句話（第一人稱、有點自信或緊張，30 字內）。',
+    '7. think 是小安為什麼會這樣寫的真實想法（第一人稱，25 字內）。',
+    `指定錯誤：\n${pick.map(x => `${x.id}｜${x.sev}｜${x.title}｜原因：${x.why}`).join('\n')}`,
+    '回傳 JSON：title 格式「床邊吞嚥評估｜簡短個案特徵」；ref 是個案一句話；secs 每段有 h（段名）和 lines（每句 t，有錯的句子 e 填錯誤庫 id，正確句子 e 填空字串）；think 每個錯誤一筆（id、text）。'
+  ].join('\n');
+  const res = UrlFetchApp.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${COACH_MODEL}:generateContent`, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: GEN_SCHEMA, temperature: 0.9, thinkingConfig: { thinkingLevel: 'low' } }
+    })
+  });
+  if (res.getResponseCode() !== 200) return { ok: false, error: 'AI 暫時忙碌，稍後再試（' + res.getResponseCode() + '）' };
+  try {
+    const j = JSON.parse(res.getContentText());
+    const s = JSON.parse(j.candidates[0].content.parts[0].text);
+    const byId = {}; bank.forEach(x => byId[x.id] = x);
+    const used = new Set();
+    const think = {}; (s.think || []).forEach(x => { if (x && x.id) think[x.id] = x.text; });
+    s.think = think;
+    s.secs = (s.secs || []).map(sec => [String(sec.h || '').slice(0, 20), (sec.lines || []).map(x => {
+      const o = { t: String(x.t || '').slice(0, 120) };
+      if (x.e && byId[x.e] && !used.has(x.e)) { o.e = x.e; used.add(x.e); }
+      return o;
+    }).filter(x => x.t)]).filter(x => x[1].length);
+    if (used.size < 3) return { ok: false, error: 'AI 出的題目不合格，再試一次' };
+    // 第二關：另請 AI 當審題老師，檢查沒標錯的句子；有疑慮的直接拿掉
+    const plain = [];
+    s.secs.forEach((sec, i) => sec[1].forEach((x, k) => { if (!x.e) plain.push({ i, k, t: x.t }); }));
+    const vp = [
+      '你是嚴格的語言治療臨床教師，正在審一份教學題目。下面是個案設定與「應該完全正確」的句子。',
+      `個案：${s.ref}`,
+      '逐句檢查：只要有任何臨床上錯誤、不安全、不符常規、與個案設定矛盾或有爭議之處，就列出它的編號。沒問題的不要列。',
+      plain.map((x, n) => `${n}. ${x.t}`).join('\n'),
+      '回傳 JSON：bad 是有問題的編號陣列，reasons 是對應原因。'
+    ].join('\n');
+    const vr = UrlFetchApp.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${COACH_MODEL}:generateContent`, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': key },
+      payload: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: vp }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0, thinkingConfig: { thinkingLevel: 'medium' },
+          responseSchema: { type: 'OBJECT', required: ['bad', 'reasons'], properties: { bad: { type: 'ARRAY', items: { type: 'INTEGER' } }, reasons: { type: 'ARRAY', items: { type: 'STRING' } } } } }
+      })
+    });
+    if (vr.getResponseCode() !== 200) return { ok: false, error: 'AI 審題暫時忙碌，稍後再試' };
+    const v = JSON.parse(JSON.parse(vr.getContentText()).candidates[0].content.parts[0].text);
+    const drop = new Set((v.bad || []).map(n => plain[n] && plain[n].i + '_' + plain[n].k).filter(Boolean));
+    const removed = (v.bad || []).map((n, z) => plain[n] ? { t: plain[n].t, why: String((v.reasons || [])[z] || '') } : null).filter(Boolean);
+    s.secs = s.secs.map((sec, i) => [sec[0], sec[1].filter((x, k) => !drop.has(i + '_' + k))]).filter(x => x[1].length);
+    const errors = {};
+    used.forEach(id => { const x = byId[id]; errors[id] = { sev: x.sev, title: x.title, why: x.why, fix: x.fix, think: String((s.think || {})[id] || '').slice(0, 60) }; });
+    return { ok: true, stage: { id: 'ai_' + Date.now().toString(36), title: String(s.title || 'AI 新題').slice(0, 40), type: clean_(b.type) || '床邊吞嚥評估', ref: String(s.ref || '').slice(0, 150), intro: String(s.intro || '').slice(0, 60), secs: s.secs, errors: errors, ai: true }, removed: removed };
+  } catch (err) {
+    console.error(err); return { ok: false, error: 'AI 回覆格式不對，再試一次' };
+  }
 }
