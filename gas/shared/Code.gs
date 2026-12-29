@@ -9,6 +9,7 @@ const PASS = 80;
 const PRACTICE_TYPES = ['模擬個案','觀察日誌'];
 
 function doPost(e) {
+  try { const b0 = JSON.parse(e.postData.contents || '{}'); if (b0.action === 'coach') return json_(coach_(b0)); } catch (err) { if (String(e.postData && e.postData.contents || '').indexOf('"coach"') >= 0) return json_({ ok: false, error: String(err) }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -176,4 +177,55 @@ function alert_(items) {
 // 授權寄信用：在編輯器選這個函式執行一次
 function testAlert() {
   alert_([{ type: '求救通知', name: '測試', role: '實習生', course: '小安的紀錄大冒險', title: '生活輔導老師', note: '這是測試', ts: new Date().toISOString() }]);
+}
+
+// AI 即時批改：學員寫給小安的督導回饋 → Gemini 以阿梟督導口吻回饋。
+// 金鑰放「指令碼屬性」GEMINI_KEY，不寫進程式碼。只處理虛構個案。
+const COACH_MODEL = 'gemini-3.5-flash';
+const COACH_DAILY = 20; // 每人每天上限
+function coach_(b) {
+  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
+  if (!key) return { ok: false, error: 'AI 批改尚未開通' };
+  const text = String(b.text || '').trim().slice(0, 1200);
+  if (text.length < 15) return { ok: false, error: '多寫幾句，至少 15 個字' };
+  const name = clean_(b.name) || 'anon';
+  const cache = CacheService.getScriptCache();
+  const ck = 'coach_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyyMMdd') + '_' + name;
+  const used = Number(cache.get(ck) || 0);
+  if (used >= COACH_DAILY) return { ok: false, error: '今天的 AI 批改次數用完了，明天再來' };
+  cache.put(ck, String(used + 1), 21600);
+  const errs = (Array.isArray(b.errors) ? b.errors : []).slice(0, 10)
+    .map((x, i) => `${i + 1}. ${clean_(x.title)}｜原因：${String(x.why || '').slice(0, 150)}｜修正：${String(x.fix || '').slice(0, 150)}`).join('\n');
+  const prompt = [
+    '你是語言治療臨床督導「阿梟」（貓頭鷹，臨床 10 年，溫和但精準）。',
+    '情境：教學遊戲，學員扮演督導，替實習生「小安」的紀錄寫回饋。個案是虛構的。',
+    `紀錄：${clean_(b.title)}。個案：${String(b.ref || '').slice(0, 200)}`,
+    `這份紀錄的錯誤（標準答案）：\n${errs}`,
+    `學員寫給小安的回饋（在【】之間）：\n【${text}】`,
+    '請用繁體中文、台灣用語，評估這段回饋，依五個面向各給 0 或 1 分：',
+    'praise＝先肯定小安做對的地方；specific＝具體指出錯誤；reason＝說明為什麼錯（依據）；fix＝給出可行的修正或下一步；tone＝語氣尊重、用引導式提問而不是責備。',
+    '再列出回饋裡漏掉、而且最重要的錯誤（最多 2 個，用上面清單的標題；都有提到就給空陣列）。',
+    '如果學員回饋裡有臨床上錯誤的說法，要在 tip 溫和指出。不要給醫療建議，只談教學。如果學員寫了真實姓名或病人資料，在 tip 提醒不要輸入。',
+    '只回傳 JSON：{"scores":{"praise":0,"specific":0,"reason":0,"fix":0,"tone":0},"good":"一句肯定學員的話","missed":["…"],"tip":"阿梟給學員的一句建議（50 字內）","xiaoan":"小安收到這段回饋後的一句真實反應（第一人稱，30 字內）"}'
+  ].join('\n');
+  const res = UrlFetchApp.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${COACH_MODEL}:generateContent`, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.4, thinkingConfig: { thinkingLevel: 'low' } }
+    })
+  });
+  if (res.getResponseCode() !== 200) return { ok: false, error: 'AI 暫時忙碌，稍後再試（' + res.getResponseCode() + '）' };
+  try {
+    const j = JSON.parse(res.getContentText());
+    return { ok: true, result: JSON.parse(j.candidates[0].content.parts[0].text) };
+  } catch (err) {
+    return { ok: false, error: 'AI 回覆格式不對，再試一次' };
+  }
+}
+
+// 授權外部連線用：在編輯器選這個函式執行一次，看執行紀錄
+function testCoach() {
+  console.log(JSON.stringify(coach_({ name: '測試', title: '床邊吞嚥評估', ref: '虛構個案', errors: [{ title: '沒咳嗽＝沒吸入', why: '可能靜默吸入', fix: '綜合多項徵象' }], text: '小安你評估很認真！不過沒咳嗽不代表沒吸入，你覺得還可以觀察哪些徵象呢？' })));
 }

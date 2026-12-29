@@ -710,6 +710,33 @@ function hint(){
  const sec=left[0].id.split('_')[0];
  app.querySelectorAll(`.s[data-s^="${sec}_"]:not([disabled])`).forEach(e=>e.classList.add('show'));
 }
+/* AI 即時批改（試做）：學員寫給小安的回饋，經 Apps Script 轉送 Gemini，以阿梟口吻回饋 */
+const AI_STAGES=['au1'];
+const COACH_DIM=[['praise','先肯定做對的'],['specific','具體指出錯誤'],['reason','說明為什麼錯'],['fix','給出修正或下一步'],['tone','尊重、用提問引導']];
+function coachBox(){return`<section class="hero" style="margin:18px 0 0;grid-template-columns:minmax(0,1fr);text-align:left"><div>
+ <div style="display:flex;align-items:center;gap:8px"><div style="flex:none">${owl(48)}</div><b class="r" style="font-size:19px;font-weight:400">換你當督導：寫一段回饋給小安</b></div>
+ <p>阿梟督導：「錯都抓到了，接下來是督導最難的部分。用你的話告訴小安，哪裡要改、為什麼、怎麼改。我用 AI 幫你看看。」</p>
+ <textarea id="ctx" maxlength="1200" placeholder="例如：小安，你很認真把每個步驟都記下來了！不過……" style="width:100%;min-height:120px;margin-top:8px;font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>
+ <p class="note" style="margin:4px 0">個案是虛構的。請不要寫真實病人、同學或老師的姓名與資料。回饋會由 Google Gemini 批改。</p>
+ <button class="btn" id="cgo">請阿梟看看</button><div id="cout" aria-live="polite"></div></div></section>`}
+function coachWire(c){
+ const go=document.getElementById('cgo'),out=document.getElementById('cout'),tx=document.getElementById('ctx');
+ go.onclick=async()=>{const text=tx.value.trim();if(text.length<15){out.innerHTML='<p class="note">多寫幾句，至少 15 個字。</p>';return}
+  if(!navigator.onLine){out.innerHTML='<p class="note">要連上網路才能請阿梟批改。</p>';return}
+  go.disabled=true;out.innerHTML='<p class="note">阿梟督導正在讀你的回饋……</p>';
+  try{const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'coach',name:me&&me.name,title:c.title,ref:c.ref,errors:Object.values(c.errors).map(x=>({title:x.title,why:x.why,fix:x.fix})),text})});
+   const j=await res.json();if(!j.ok)throw new Error(j.error||'失敗');const R=j.result||{},sc=R.scores||{},tot=COACH_DIM.reduce((a,[k])=>a+(sc[k]?1:0),0);
+   out.innerHTML=`<div class="li" style="margin-top:10px"><b>回饋檢核 ${tot} / 5</b><br>${COACH_DIM.map(([k,l])=>`${sc[k]?'✅':'⬜'} ${l}`).join('<br>')}</div>
+    ${R.good?`<p style="margin-top:8px">👍 ${esc(R.good)}</p>`:''}
+    ${(R.missed||[]).length?`<p>🔍 還可以提到：${R.missed.map(esc).join('、')}</p>`:''}
+    ${R.tip?`<p>🦉 阿梟督導：「${esc(R.tip)}」</p>`:''}
+    ${R.xiaoan?`<p>🐰 小安：「${esc(R.xiaoan)}」</p>`:''}
+    <p class="note">AI 的回饋只是參考，有疑問就問你的臨床督導。</p>`;
+   queue({type:'模擬個案',domain:'AI回饋練習',lesson:c.id,title:c.title,score:tot*20,note:`學員回饋：${text}\n檢核：${COACH_DIM.map(([k,l])=>(sc[k]?'✓':'✗')+l).join(' ')}\n漏掉：${(R.missed||[]).join('、')}\n阿梟：${R.tip||''}`});
+   go.textContent='改寫後再請阿梟看一次';
+  }catch(e){out.innerHTML=`<p class="note">${esc(e.message||'AI 暫時沒有回應，稍後再試。')}</p>`}
+  go.disabled=false};
+}
 function end(win){
  const c=G.c,n=Object.keys(c.errors).length,wasDone=worldDone(c.wi),wasAll=allDone();
  const stars=win?(G.hearts===3&&G.fixOk===n?3:G.hearts>=2?2:1):0;
@@ -723,10 +750,12 @@ function end(win){
   <p class="note">${stars===3?'完美！沒有誤判、修正全對。':stars===2?'很棒！再少一點誤判、修正全對就三顆星。':'過關了！試著不誤判、修正全選對，拿更多星星。'}</p>`
   :`<p>阿梟督導：「跌倒很正常。休息一下，再看一次。」</p>${(G.fails=(fails[c.id]=(fails[c.id]||0)+1))>=2?`<p>同一關卡兩次了，要不要先看答案，或找督導聊聊？<br><button class="btn soft sos" style="margin-top:8px">🆘 求救</button></p>`:''}<p class="note">點到沒錯的句子會扣愛心，先想清楚為什麼有錯再點。</p>`}
   <div class="tools" style="justify-content:center">${win&&next>=0?`<button class="btn" id="nx">下一關 →</button>`:''}<button class="btn soft" id="again">再玩一次</button><button class="btn soft" id="mp">回地圖</button></div>
+  ${win&&AI_STAGES.includes(c.id)?coachBox():''}
   <div class="list"><p class="r" style="margin:16px 0 4px;font-size:18px">這一關的錯</p>${Object.values(c.errors).map(x=>`<div class="li"><b>${esc(x.title)}</b>（${esc(x.sev)}風險）<br><span class="note">修正：${esc(x.fix)}</span></div>`).join('')}</div></div>`;
  const nx=document.getElementById('nx');if(nx)nx.onclick=()=>play(next);
  document.getElementById('again').onclick=()=>play(G.i);
  document.getElementById('mp').onclick=map;
+ if(document.getElementById('cgo'))coachWire(c);
  app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
  if(win&&!wasDone&&worldDone(c.wi)){const w=STORY.worlds[c.wi],after=()=>{if(!wasAll&&allDone())story(STORY.ending,map);else map()};
   const t=app.querySelector('.tools');t.innerHTML=`<button class="btn" id="badge">領取徽章 ${w.icon}</button>`;
