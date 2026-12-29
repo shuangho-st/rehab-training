@@ -147,7 +147,7 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  ${COURSES.map(([id,name])=>{const r=courseRow(u,id);return `<tr><td>${esc(name)}</td><td style="min-width:130px"><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:${100*r.n/r.total}%"></i></div>${r.n}/${r.total}</div></td><td>${r.st?r.sp+'/'+r.st:'—'}</td><td class="sub">${r.last?md(r.last):''}</td></tr>`}).join('')}</table>
  <div class="sub" style="margin-top:6px">累計學習約 ${Math.round(u.sec/60)} 分鐘${u.logs?'・觀察日誌 '+u.logs+' 篇':''}</div></div>
 
- <h2>小安的紀錄大冒險</h2>
+ <h2>小安實習日記（關卡）</h2>
  <div class="card"><table><tr><th>關卡</th><th>最高修正正確率</th><th>次數</th></tr>
  ${WORLDS.map(([w,st])=>`<tr><td colspan="3" class="sub" style="background:#faf5ec">${esc(w)}</td></tr>`+st.map(([id,t])=>{const b=best[id];return `<tr><td>${esc(t)}</td><td>${b?`<span class="tag ${b.score>=80?'ok':b.score>=60?'warn':'bad'}">${b.score}%</span>`:'<span class="sub">未玩</span>'}</td><td>${b?b.n:''}</td></tr>`}).join('')).join('')}</table>
  ${u.coach.length?`<div class="sub" style="margin-top:8px">AI 回饋練習 ${u.coach.length} 次，最近 ${u.coach.sort((a,b)=>b.t-a.t)[0].score} 分</div>`:''}</div>
