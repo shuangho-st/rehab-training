@@ -731,7 +731,7 @@ const GUIDE=[
  ['🌡️','今天感覺怎樣','10 秒記心情，也可以寫一句話。連續幾天比較累的時候，鹿鹿老師會知道，主動來關心你。',()=>deer(80)],
  ['📝','督導說了什麼','督導的便條會出現在日記最上面；督導口頭交代的事，自己記在叮嚀本，不會忘。',()=>owl(80)],
  ['🎮','抓錯練習','小安的紀錄裡藏著好多「我以為」。點出錯的句子、選對修正，練習用督導的眼睛看紀錄。關卡已排進課表，想多練可以從「所有關卡」自己挑。',()=>bunny('happy',86)],
- ['🆘','撐不住的時候','按「🆘 求救」就能請老師主動來找你。想在 LINE 收到每天的課表提醒，到最下面「更多設定」綁定。',()=>deer(80)]];
+ ['🆘','撐不住的時候','按「🆘 求救」就能請老師主動來找你。請假、繳交期限這些規定，在「📘 實習手冊」都查得到。想在 LINE 收到課表提醒，到最下面「更多設定」綁定。',()=>deer(80)]];
 function guide(then){if(document.getElementById('guidem'))return;let k=0;const m=document.createElement('div');m.className='modal';m.id='guidem';document.body.appendChild(m);
  const draw=()=>{const [ic,t,d,art]=GUIDE[k],last=k===GUIDE.length-1;
   m.innerHTML=`<div class="sheet" role="dialog" aria-label="使用說明" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 6px">${art()}</div>
@@ -784,7 +784,7 @@ function map(){
  const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
  app.innerHTML=`<section class="hero"><div><h1 class="r">小安實習日記</h1>
   <p>我是小安，第一次離家實習。每天打開這本日記一次就好：看看今天要做什麼、記下今天的心情、收下督導的話。累了或卡住了，隨時可以求救。</p>
-  <p style="margin-top:8px"><button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button></p></div>
+  <p style="margin-top:8px"><button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="hbk2" style="min-height:36px;padding:4px 14px;font-size:15px">📘 實習手冊</button></p></div>
   <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
  ${noteCard()}
  ${moodCard()}
@@ -800,7 +800,7 @@ function map(){
   <p>關卡已經排進課表；想多練，可以自己挑。已過 ${ALL.filter(x=>prog[x.id]>0).length} / ${ALL.length} 關、⭐ ${total}。</p>
   <div class="tools" style="margin-top:8px"><button class="btn" id="lvgo">所有關卡</button><button class="btn soft" id="anl">📊 學習分析</button></div></div></section>
  <details class="foot" style="margin-top:16px"><summary style="cursor:pointer;text-align:center">更多設定與說明</summary>
- <div class="tools" style="justify-content:center;margin-top:8px"><button class="btn soft" id="guideb">📖 使用說明</button><button class="btn soft" id="lineb">📱 LINE 提醒</button><button class="btn soft" id="chars">👥 認識角色</button><button class="btn soft" id="replay">🎬 重看序章</button><button class="btn soft" id="consentb">🔒 研究同意</button><button class="btn soft" id="cplog">複製我的紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>
+ <div class="tools" style="justify-content:center;margin-top:8px"><button class="btn soft" id="hbk">📘 實習手冊</button><button class="btn soft" id="guideb">📖 使用說明</button><button class="btn soft" id="lineb">📱 LINE 提醒</button><button class="btn soft" id="chars">👥 認識角色</button><button class="btn soft" id="replay">🎬 重看序章</button><button class="btn soft" id="consentb">🔒 研究同意</button><button class="btn soft" id="cplog">複製我的紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>
  ${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note" style="text-align:center">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
  ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
  <p class="note">心情溫度、課表進度、關卡成績、任務進度會自動回傳給督導；叮嚀本不會回傳，求救只有你按了才會通知老師。個案皆為教學用虛構資料。</p></details>`;
@@ -810,6 +810,7 @@ function map(){
  const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
  document.getElementById('lvgo').onclick=levelsPage;
+ document.getElementById('hbk').onclick=handbookPage;document.getElementById('hbk2').onclick=handbookPage;
  document.getElementById('cplog').onclick=copyLog;
  const ib=document.getElementById('inst');if(ib)ib.onclick=()=>{if(window._bip){window._bip.prompt();window._bip=null;ib.remove()}};
  document.getElementById('memo').onclick=()=>memoPage();
@@ -820,6 +821,25 @@ function map(){
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=(document.getElementById('mnote')||{}).value||'';moods=moods.filter(m=>m.d!==today());moods.push({d:today(),v:+b.dataset.m,n:n.trim().slice(0,200)});queue({type:'心情溫度',title:MOODS[+b.dataset.m-1][1],score:+b.dataset.m,note:n.trim().slice(0,200)});moods=moods.slice(-60);sv('anq-mood',moods);if(lowStreak()&&ld('anq-low-sent','')!==today()){sv('anq-low-sent',today());queue({type:'心情提醒',title:moods.slice(-2).map(m=>m.d+' '+MOODS[m.v-1][1]).join('、')})}map()});
  const rm=document.getElementById('remood');if(rm)rm.onclick=()=>{moods=moods.filter(m=>m.d!==today());sv('anq-mood',moods);map()};
 }
+
+/* ===== 實習手冊（依語言治療組「實習生活公約 V10」與「實習訓練計畫書 V9」整理；密碼類資訊不放） ===== */
+const HANDBOOK=[
+ ['⏰','上下班與打卡',['8:00 上班打卡、17:00 下班打卡，打卡機在物理治療辦公室。<b>嚴禁代打卡</b>。','遲到：每月 3 次 5 分鐘內不罰，超過後每次算 1 小時事假；遲到超過 15 分鐘算 1 小時事假。','忘了打卡：當天（下班卡是下一個工作天）請指導老師簽核。','出勤卡一個月一張，月底前找教學負責人領新卡。','全勤（公假、喪假不算）加總分 2 分；從未遲到加 1 分。']],
+ ['📝','請假',['先告知臨床老師、經同意才算請假，並填「請假記錄表」，臨床老師與語言組長簽章。','當日病假：上午 8:00 前<b>打電話</b>給臨床指導老師和組長（簡訊、email 不算），回來當天補請假單與診斷證明。','事假：限必須親自處理的急事，前一天完成請假並交班。','公假：兵役體檢、助學貸款、研究所考試等，要附證明。','補時數：請假 1:1、曠職 1:3，最小單位半天。請假超過實習時數 1/3（C 制 33 天），或前 6 週達 10 天，會終止實習。','喪假：父母 7 天、祖父母 5 天，不用補時數。新北市宣布停班時可不到班。']],
+ ['📄','報告與病歷繳交期限',['Daily note（SOAP）：治療當天交；要改的地方 3 天內交。','Initial note：評估完 3 天內交；改正處 1 天內交。','評估報告：2 週內交；每類（成人言語、成人語言、兒童言語、兒童語言）每次評核前交 2 份。','Discharge note：結束治療隔天交。','前 2 週：治療前 2 天交 Lesson Plan，之後由老師決定。','期刊／專題／個案報告：報告後 2 週內交成績、書面報告、會議紀錄、電子檔；期刊要在報告前一週 email 給所有 ST 老師。','<b>遲交超過 3 天不收</b>，1 件未交扣總分 5 分。病歷用黑筆，修改劃線簽名，不用立可白。']],
+ ['🎤','學術報告',['期刊報告 1 次（25＋5 分鐘）、主題報告 1 次（40＋5 分鐘，和期刊類型錯開）。','個案報告：A 制 1 次，B、C 制成人、兒童各 1 次（25＋5 分鐘），要錄 5–10 分鐘治療片段（先簽錄影同意書）。','每週一 16:00 個案／專題／期刊討論；隔週三 12:00 全科 Seminar；每週三、四 12:00 復健科個案報告。','報告要投影片，並印 3 份書面給老師。']],
+ ['🗓️','評核時間',['A 制 12 週：期初第 3 週、期中第 6 週、期末第 12 週。','B 制 24 週：期初第 3 週、期中一第 8 週、期中二第 16 週、期末第 24 週。','C 制 20 週：期初第 3 週、期中一第 8 週、期中二第 14 週、期末第 20 週。','評核包含：臨床教師面談、DOPS、Mini-CEX、學習評量表、病歷書寫評分、學習護照進度、人文反思心得。','學習護照：B、C 制期中一 33%、期中二 66%、期末 100%；完成 100% 才能離站。','正式表單在 <a href="'+EP_URL+'" target="_blank" rel="noopener">EP 系統</a> 填寫。']],
+ ['📈','接案量與評估時數（C 制參考）',['接案數：第 2 個月 4 個／日、第 3.5 個月 6 個／日、第 5 個月 8 個／日。','評估時數（每類）：成人言語及吞嚥、兒童言語及吞嚥 3 → 7 → 14 小時；成人語言、兒童語言 2 → 5 → 11 小時。','（A、B 制的數字請問指導老師。）']],
+ ['🧹','值日生（每週輪流）',['08:30 前裝好病人用水（放成人語言治療室三）；16:30 後洗水壺倒放瀝乾。','11:30、16:30 治療結束後收教具歸位、簡單打掃。','冰棉棒：冰庫每週保持約 100 包，照老師指導製作。']],
+ ['🛡️','安全與倫理底線',['病人安全第一：有意外立刻通知臨床治療師。','不在公開場合討論病情；病歷、器材不得帶出醫院。','治療時間不玩手機、不吃零食；離開治療室先跟老師報備。','故意或明顯疏忽造成病人危險、洩漏病人隱私、嚴重違規，會停止實習並不及格。']],
+ ['💬','遇到困難時',['實習壓力大、適應不好，請主動跟老師說，也可以按 App 的「🆘 求救」。','每月有導師訪談；進度落後或評量沒過，會有個別輔導和補考機會。','性騷擾申訴：(02)2249-0088 分機 2403、59999@s.tmu.edu.tw；也可以告訴主要指導老師、教學負責人或計畫主持人。','安心專線 1925（24 小時）。']]];
+function handbookPage(){stopVoice();window.scrollTo(0,0);
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 日記</button><span class="pill">📘 實習手冊</span></div>
+ <div class="end" style="text-align:left"><h2 style="text-align:center">📘 實習手冊</h2>
+ <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>規定不用背，忘了就來這裡翻。不確定的，直接問指導老師最準。</div></div>
+ ${HANDBOOK.map(([ic,t,items],i)=>`<details class="li" ${i===2?'open':''} style="margin-top:8px"><summary><b>${ic} ${t}</b></summary><ul style="margin:6px 0 4px;padding-left:20px;line-height:1.7">${items.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
+ <p class="note" style="margin-top:12px">整理自語言治療組實習生活公約與實習訓練計畫書，以最新公告和指導老師說明為準。</p></div>`;
+ document.getElementById('back').onclick=map}
 
 /* ===== 所有關卡（從首頁「抓錯練習」進來） ===== */
 function levelsPage(){stopVoice();window.scrollTo(0,0);const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
