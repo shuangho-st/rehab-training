@@ -415,7 +415,9 @@ function story(st,then){
  show();
 }
 const ALL=WORLDS.flatMap((w,wi)=>w.stages.map((s,si)=>({...s,wi,si})));
-const unlocked=i=>i===0||(prog[ALL[i-1].id]||0)>0;
+/* 老師測試：網址加 ?test=1 全部關卡解鎖（?test=0 關閉） */
+const TEST=(()=>{try{if(/[?&]test=1/.test(location.search))localStorage.setItem('anq-test','1');if(/[?&]test=0/.test(location.search))localStorage.removeItem('anq-test');return localStorage.getItem('anq-test')==='1'}catch(e){return false}})();
+const unlocked=i=>TEST||i===0||(prog[ALL[i-1].id]||0)>0;
 
 /* 小安：穿白袍的兔子。mood: happy / nervous / sad / wow */
 function bunny(mood='happy',size=96,grown=false){
