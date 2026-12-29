@@ -782,7 +782,7 @@ function map(){
  window.scrollTo(0,0);
  const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
  app.innerHTML=`<section class="hero"><div><h1 class="r">小安實習日記</h1>
-  <p>我是小安，第一次離家實習的兔子。我的紀錄本起了霧，藏著好多「我以為」。陪我一起點出錯的句子、選出正確的修正，闖過 3 個區域、8 道關卡。我想長成真正的治療師！</p>
+  <p>我是小安，第一次離家實習的兔子。這本日記陪我走完整段實習：每天照課表讀一點，記下今天的心情，收下督導的便條。我的紀錄本裡藏著好多「我以為」，陪我點出錯的句子、選對修正，8 道關卡可以挑想練的先闖。累了或卡住了，記得隨時可以求救。我想長成真正的治療師！</p>
   <p style="margin-top:8px">${STORY.worlds.map((w,wi)=>`<span class="pill" style="margin-right:6px;opacity:${worldDone(wi)?1:.4}">${w.icon} ${esc(w.badge)}</span>`).join('')}</p>
   <p style="margin-top:8px"><span class="pill">⭐ ${total} / ${ALL.length*3}</span> <button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="chars" style="min-height:36px;padding:4px 14px;font-size:15px">👥 認識角色</button> <button class="btn soft" id="anl" style="min-height:36px;padding:4px 14px;font-size:15px">📊 學習分析</button></p></div>
   <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
