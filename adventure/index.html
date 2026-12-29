@@ -179,11 +179,11 @@ let prog=ld('anq-prog',{}),seen=ld('anq-seen',{}),G=null;
 const STORY={
  prologue:{title:'序章｜紅字的早晨',bg:'dorm',vids:['s1','s2','s3','s4','s5','s6'],vpos:[13,42,37,45,42,34],lines:[
   ['b','我叫小安，語言治療系四年級。高三那年奶奶中風，說不出話。我在病床邊握著她的手，第一次知道「被聽見」有多重要。'],
-  ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有奶奶塞的平安符，還有一本全新的紀錄本。'],
-  ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，紀錄本起了一層霧。'],
-  ['o','我是阿梟，接下來這段時間是你的督導。紅字不是否定你，是地圖。我們一起把霧找出來。'],
-  ['d','我是鹿鹿老師，負責生活輔導。累了、難過了，或只是想找人說說話，隨時來找我，不用有理由。'],
-  ['b','三個區域、八道關卡。我不知道自己做不做得到，但我想成為一個獨立、堅強、有專業的治療師。好，出發吧！']]},
+  ['b','所以我來了。這是我第一次離家這麼遠實習。行李箱裡有奶奶塞的平安符，還有一本全新的日記本。奶奶說：「每天寫一點，回頭看，就知道自己走了多遠。」'],
+  ['b','第一天交出去的報告，回來時被畫滿了紅字。那天晚上我躲在宿舍，翻開日記，卻一個字也寫不出來。'],
+  ['o','我是阿梟，接下來這段時間是你的督導。紅字不是否定你，是地圖。想提醒你的話，我會寫成便條，夾進你的日記裡。'],
+  ['d','我是鹿鹿老師，負責生活輔導。每天在日記記下心情就好，累了、難過了我會知道。想找人說說話，隨時來找我，不用有理由。'],
+  ['b','從今天起，我每天打開日記：看今天要做什麼、記下心情、讀督導的便條，也練習找出紀錄裡的「我以為」。我想成為一個獨立、堅強、有專業的治療師。好，出發吧！']]},
  worlds:[
   {badge:'安全之盾',icon:'🛡️',bg:'island',intro:[
     ['b','床邊吞嚥小島總是起霧。第一次站在病床邊，監視器嗶嗶響，我拿著湯匙的手一直抖。'],
@@ -726,11 +726,12 @@ async function aiNewStage(btn){
 }
 /* ===== 使用說明（第一次進地圖時出現，地圖下方可重看） ===== */
 const GUIDE=[
- ['🗺️','冒險地圖','三個區域、8 道關卡，可以照自己想練的挑。點出紀錄裡錯的句子、選對修正，就能過關。',()=>bunny('happy',86)],
- ['📅','每日課表','設定實習開始日，每天會排好要讀的線上課程和小安關卡。讀完的會自動打勾，按表操課就好。',()=>owl(80)],
- ['🌡️','心情溫度計','每天花 10 秒記心情。連續幾天比較累的時候，鹿鹿老師會知道，主動來關心你。',()=>deer(80)],
- ['🆘','求救與便條','卡住了、撐不住了，按「🆘 求救」就能請老師來找你。督導留給你的便條，也會出現在地圖最上面。',()=>owl(80)],
- ['📱','LINE 提醒','綁定 LINE 之後，上班日早上會收到今天的課表，傍晚提醒你記心情。在地圖下方的「📱 LINE 提醒」設定。',()=>bunny('happy',86)]];
+ ['📔','這是你的實習日記','每天打開一次、花一分鐘就好：看今天要做什麼、記下今天的心情、讀督導寫給你的話。小安會陪你從第一天走到結業，回頭看就知道自己走了多遠。',()=>bunny('happy',86)],
+ ['📅','今天要做什麼','老師幫你排好每天的線上課程、小安關卡和交代的任務，也寫了今天上午、下午跟哪位老師。做完的會自動打勾。',()=>owl(80)],
+ ['🌡️','今天感覺怎樣','10 秒記心情，也可以寫一句話。連續幾天比較累的時候，鹿鹿老師會知道，主動來關心你。',()=>deer(80)],
+ ['📝','督導說了什麼','督導的便條會出現在日記最上面；督導口頭交代的事，自己記在叮嚀本，不會忘。',()=>owl(80)],
+ ['🎮','抓錯練習','小安的紀錄裡藏著好多「我以為」。點出錯的句子、選對修正，練習用督導的眼睛看紀錄。關卡已排進課表，想多練可以從「所有關卡」自己挑。',()=>bunny('happy',86)],
+ ['🆘','撐不住的時候','按「🆘 求救」就能請老師主動來找你。想在 LINE 收到每天的課表提醒，到最下面「更多設定」綁定。',()=>deer(80)]];
 function guide(then){if(document.getElementById('guidem'))return;let k=0;const m=document.createElement('div');m.className='modal';m.id='guidem';document.body.appendChild(m);
  const draw=()=>{const [ic,t,d,art]=GUIDE[k],last=k===GUIDE.length-1;
   m.innerHTML=`<div class="sheet" role="dialog" aria-label="使用說明" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 6px">${art()}</div>
@@ -782,9 +783,8 @@ function map(){
  window.scrollTo(0,0);
  const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
  app.innerHTML=`<section class="hero"><div><h1 class="r">小安實習日記</h1>
-  <p>我是小安，第一次離家實習的兔子。這本日記陪我走完整段實習：每天照課表讀一點，記下今天的心情，收下督導的便條。我的紀錄本裡藏著好多「我以為」，陪我點出錯的句子、選對修正，8 道關卡可以挑想練的先闖。累了或卡住了，記得隨時可以求救。我想長成真正的治療師！</p>
-  <p style="margin-top:8px">${STORY.worlds.map((w,wi)=>`<span class="pill" style="margin-right:6px;opacity:${worldDone(wi)?1:.4}">${w.icon} ${esc(w.badge)}</span>`).join('')}</p>
-  <p style="margin-top:8px"><span class="pill">⭐ ${total} / ${ALL.length*3}</span> <button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="chars" style="min-height:36px;padding:4px 14px;font-size:15px">👥 認識角色</button> <button class="btn soft" id="anl" style="min-height:36px;padding:4px 14px;font-size:15px">📊 學習分析</button></p></div>
+  <p>我是小安，第一次離家實習。每天打開這本日記一次就好：看看今天要做什麼、記下今天的心情、收下督導的話。累了或卡住了，隨時可以求救。</p>
+  <p style="margin-top:8px"><button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button></p></div>
   <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
  ${noteCard()}
  ${moodCard()}
@@ -794,33 +794,50 @@ function map(){
   ${open.length?open.map(x=>`<p style="margin:6px 0 0"><span class="pill" style="font-size:13px">${esc(x.sup)}</span> ${esc(x.txt.slice(0,40))}${x.txt.length>40?'…':''}${x.due?` <span class="note">期限 ${esc(x.due)}</span>`:''}</p>`).join(''):'<p>督導交代的事，隨手記在這裡。</p>'}
   <div class="tools" style="margin-top:10px"><button class="btn" id="memo">${open.length?`查看全部（未完成 ${memo.items.filter(x=>!x.done).length}）`:'記一筆'}</button></div></div></section>`})()}
  ${lowStreak()?`<section class="hero" style="margin-top:14px;grid-template-columns:auto minmax(0,1fr);background:var(--sky)"><div>${deer(62)}</div><div><b class="r" style="font-size:19px;font-weight:400">這幾天好像比較辛苦</b><p>鹿鹿老師：「冒險可以慢一點。熱茶泡好了，要不要來我這裡坐坐？」</p><button class="btn sos" style="min-height:40px;margin-top:8px">我想找人聊聊</button></div></section>`:''}
+ <section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📝 實習任務</b>
+  <div class="tools" style="margin-top:8px">${REAL.map(q=>{const st=quests[q.id],d=st&&st.done.length===q.steps.length;return`<button class="btn soft" data-q="${q.id}" style="min-height:40px">${d?'✔':q.icon} ${esc(q.title.replace('現實任務｜',''))} <span class="note">${st?st.done.length:0}/${q.steps.length}</span></button>`}).join('')}</div></div></section>
+ <section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">🎮 抓錯練習</b>
+  <p>關卡已經排進課表；想多練，可以自己挑。已過 ${ALL.filter(x=>prog[x.id]>0).length} / ${ALL.length} 關、⭐ ${total}。</p>
+  <div class="tools" style="margin-top:8px"><button class="btn" id="lvgo">所有關卡</button><button class="btn soft" id="anl">📊 學習分析</button></div></div></section>
+ <details class="foot" style="margin-top:16px"><summary style="cursor:pointer;text-align:center">更多設定與說明</summary>
+ <div class="tools" style="justify-content:center;margin-top:8px"><button class="btn soft" id="guideb">📖 使用說明</button><button class="btn soft" id="lineb">📱 LINE 提醒</button><button class="btn soft" id="chars">👥 認識角色</button><button class="btn soft" id="replay">🎬 重看序章</button><button class="btn soft" id="consentb">🔒 研究同意</button><button class="btn soft" id="cplog">複製我的紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>
+ ${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note" style="text-align:center">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
+ ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
+ <p class="note">心情溫度、課表進度、關卡成績、任務進度會自動回傳給督導；叮嚀本不會回傳，求救只有你按了才會通知老師。個案皆為教學用虛構資料。</p></details>`;
+
+ document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
+ document.getElementById('guideb').onclick=()=>guide();document.getElementById('lineb').onclick=linePage;document.getElementById('consentb').onclick=()=>consentPage(map);wireNotes();
+ const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
+ app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
+ document.getElementById('lvgo').onclick=levelsPage;
+ document.getElementById('cplog').onclick=copyLog;
+ const ib=document.getElementById('inst');if(ib)ib.onclick=()=>{if(window._bip){window._bip.prompt();window._bip=null;ib.remove()}};
+ document.getElementById('memo').onclick=()=>memoPage();
+ document.getElementById('chars').onclick=charsPage;
+ document.getElementById('anl').onclick=analysisPage;
+ const pg=document.getElementById('plango');if(pg)pg.onclick=planPage;
+ app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=(document.getElementById('mnote')||{}).value||'';moods=moods.filter(m=>m.d!==today());moods.push({d:today(),v:+b.dataset.m,n:n.trim().slice(0,200)});queue({type:'心情溫度',title:MOODS[+b.dataset.m-1][1],score:+b.dataset.m,note:n.trim().slice(0,200)});moods=moods.slice(-60);sv('anq-mood',moods);if(lowStreak()&&ld('anq-low-sent','')!==today()){sv('anq-low-sent',today());queue({type:'心情提醒',title:moods.slice(-2).map(m=>m.d+' '+MOODS[m.v-1][1]).join('、')})}map()});
+ const rm=document.getElementById('remood');if(rm)rm.onclick=()=>{moods=moods.filter(m=>m.d!==today());sv('anq-mood',moods);map()};
+}
+
+/* ===== 所有關卡（從首頁「抓錯練習」進來） ===== */
+function levelsPage(){stopVoice();window.scrollTo(0,0);const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 日記</button><span class="pill">⭐ ${total} / ${ALL.length*3}</span></div>
+ <p class="note" style="margin:8px 0 0">${STORY.worlds.map((w,wi)=>`<span class="pill" style="margin-right:6px;opacity:${worldDone(wi)?1:.4}">${w.icon} ${esc(w.badge)}</span>`).join('')}</p>
  ${WORLDS.map((w,wi)=>`<section class="world"><h2 class="r">${esc(w.name)} <span>第 ${wi+1} 區</span></h2>${scene(wi)}<div class="path">
   ${w.stages.map((s,si)=>{const i=ALL.findIndex(x=>x.id===s.id),st=prog[s.id]||0,open=unlocked(i);
    const cur=open&&!st&&ALL.findIndex(x=>!(prog[x.id]>0))===i;
    return`<button class="node ${st?'done':''} ${cur?'cur':''}" data-i="${i}" ${open?'':'disabled'}>${open?'':'<span class="lockfog"></span>'}<span class="badge">${open?i+1:'🔒'}</span>
    <span style="flex:1"><b>${esc(s.title)}</b><br><span class="note">${esc(s.type)}｜${Object.keys(s.errors).length} 個錯</span></span>
    ${cur?`<span class="here">${bunny('happy',40)}你在這裡</span>`:`<span class="stars">${open?starStr(st):''}</span>`}</button>`}).join('')}</div>
-  ${REAL.filter(q=>q.after===wi).map(q=>{const st=quests[q.id],d=st&&st.done.length===q.steps.length;return`<button class="node ${d?'done':''}" data-q="${q.id}" style="margin-top:12px;background:var(--sky)"><span class="badge">${q.icon}</span><span style="flex:1"><b>${esc(q.title)}</b><br><span class="note">實習中真的會發生的事｜${st?st.done.length:0} / ${q.steps.length} 步</span></span><span class="stars">${d?'✔':''}</span></button>`}).join('')}${wi===1?`<button class="node" id="anl2" style="margin-top:12px;background:#fff7e0"><span class="badge">📊</span><span style="flex:1"><b>中途站｜我的學習分析</b><br><span class="note">冒險數據＋線上課程完成度，看看下一步練什麼</span></span></button>`:''}</section>`).join('')}
+  </section>`).join('')}
  <section class="world"><h2 class="r">終章 <span>走完三區後開啟</span></h2>
   <button class="node ${allDone()?'done':''}" id="fin" ${allDone()?'':'disabled'}><span class="badge">${allDone()?'🎓':'🔒'}</span><span style="flex:1"><b>語言治療師 小安</b><br><span class="note">獨立、堅強、有專業</span></span></button></section>
- <div class="tools"><button class="btn soft" id="cplog">複製我的冒險紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
- ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
- <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button> <button class="btn soft" id="guideb" style="min-height:36px;padding:4px 14px;font-size:14px">📖 使用說明</button> <button class="btn soft" id="lineb" style="min-height:36px;padding:4px 14px;font-size:14px">📱 LINE 提醒</button> <button class="btn soft" id="consentb" style="min-height:36px;padding:4px 14px;font-size:14px">🔒 研究同意</button><br>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
+`;
+ document.getElementById('back').onclick=map;
  app.querySelectorAll('.node[data-i]:not([disabled])').forEach(b=>b.onclick=()=>play(+b.dataset.i));
  const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story({...STORY.ending,vid:'end'},map);
- document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
- document.getElementById('guideb').onclick=()=>guide();document.getElementById('lineb').onclick=linePage;document.getElementById('consentb').onclick=()=>consentPage(map);wireNotes();
- const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
- app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
- document.getElementById('cplog').onclick=copyLog;
- const ib=document.getElementById('inst');if(ib)ib.onclick=()=>{if(window._bip){window._bip.prompt();window._bip=null;ib.remove()}};
- document.getElementById('memo').onclick=()=>memoPage();
- document.getElementById('chars').onclick=charsPage;
- document.getElementById('anl').onclick=analysisPage;
- const pg=document.getElementById('plango');if(pg)pg.onclick=planPage;document.getElementById('anl2').onclick=analysisPage;
- app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
- app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=(document.getElementById('mnote')||{}).value||'';moods=moods.filter(m=>m.d!==today());moods.push({d:today(),v:+b.dataset.m,n:n.trim().slice(0,200)});queue({type:'心情溫度',title:MOODS[+b.dataset.m-1][1],score:+b.dataset.m,note:n.trim().slice(0,200)});moods=moods.slice(-60);sv('anq-mood',moods);if(lowStreak()&&ld('anq-low-sent','')!==today()){sv('anq-low-sent',today());queue({type:'心情提醒',title:moods.slice(-2).map(m=>m.d+' '+MOODS[m.v-1][1]).join('、')})}map()});
- const rm=document.getElementById('remood');if(rm)rm.onclick=()=>{moods=moods.filter(m=>m.d!==today());sv('anq-mood',moods);map()};
 }
 
 function play(i){
