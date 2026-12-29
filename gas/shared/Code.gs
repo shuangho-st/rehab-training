@@ -38,6 +38,7 @@ function doPost(e) {
     if (rows.length) {
       sh.getRange(sh.getLastRow() + 1, 1, rows.length, LOG_HEAD.length).setValues(rows);
       courses.forEach(c => updateSummary_(c));
+      try { alert_(items.filter(it => rows.some(r => r[0] === String(it.id)))); } catch (err) { console.error(err); }
     }
     return json_({ ok: true, added: rows.length });
   } catch (err) {
@@ -152,4 +153,27 @@ function testInsert() {
     { id: 'test2-' + Date.now(), ts: new Date().toISOString(), course: '測試課程', name: 'TEST', role: '實習生', type: '模擬個案', domain: '模擬個案', lesson: 's1', title: '測試個案', score: 85, n: 1, ver: 'test' }
   ] }) } };
   Logger.log(doPost(e).getContent());
+}
+
+// 求救通知／心情提醒：寄信給「專案設定 → 指令碼屬性」ALERT_EMAILS（逗號分隔），信箱不寫進程式碼。
+const ALERT_TYPES = { '求救通知': '想請老師主動聯絡', '心情提醒': '心情溫度連續偏低' };
+function alert_(items) {
+  const to = String(PropertiesService.getScriptProperties().getProperty('ALERT_EMAILS') || '').trim();
+  if (!to) return;
+  items.filter(it => ALERT_TYPES[it.type]).forEach(it => {
+    const name = clean_(it.name) || '（未登記）', when = it.ts ? new Date(it.ts) : new Date();
+    const t = Utilities.formatDate(when, 'Asia/Taipei', 'M/d HH:mm');
+    const lines = [
+      `${name}（${clean_(it.role)}）在 ${t} 從「${clean_(it.course)}」送出：${ALERT_TYPES[it.type]}。`,
+      it.type === '求救通知' ? `想找：${clean_(it.title)}` : `最近心情：${clean_(it.title)}`,
+      it.note ? `留言：${String(it.note).slice(0, 200)}` : '',
+      '', '請找時間主動關心。這封信由課程紀錄系統自動寄出。'
+    ].filter(x => x !== null);
+    MailApp.sendEmail({ to: to, subject: `【${it.type}】${name}`, body: lines.join('\n') });
+  });
+}
+
+// 授權寄信用：在編輯器選這個函式執行一次
+function testAlert() {
+  alert_([{ type: '求救通知', name: '測試', role: '實習生', course: '小安的紀錄大冒險', title: '生活輔導老師', note: '這是測試', ts: new Date().toISOString() }]);
 }
