@@ -1,0 +1,60 @@
+/* 線上課程活潑版：暖色繪本風、角色陪讀、完成動畫（所有課程共用） */
+:root{
+ --bg:#FBF5EA; --surface:#FFFDF8; --surface2:#F3EADB; --ink:#3B3226; --ink2:#7A6B58; --line:#E9DCC6;
+ --accent:#C0643A; --on-accent:#FFF8F0; --accent-soft:#F8E4D6;
+ --tip:#3F7F6A; --tip-soft:#E2F0E8; --warn:#A8641A; --warn-soft:#FBEBD3; --ok:#4E8A5C; --ok-soft:#E3F1E4; --bad:#C2473C; --bad-soft:#FBE3DF;
+ --serif:'Noto Serif TC','PMingLiU',Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root{
+ --bg:#1E1A16; --surface:#29231D; --surface2:#342C24; --ink:#F2E9DC; --ink2:#C4B49E; --line:#40362B;
+ --accent:#F0A27A; --on-accent:#24180F; --accent-soft:#3D2B20;
+ --tip:#8FD1B5; --tip-soft:#1F3229; --warn:#F2C07E; --warn-soft:#3A2B17; --ok:#9ED3A6; --ok-soft:#1F3222; --bad:#F2A097; --bad-soft:#3D2220}}
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23C0643A' fill-opacity='.035'%3E%3Ccircle cx='20' cy='30' r='18'/%3E%3Ccircle cx='120' cy='110' r='26'/%3E%3C/g%3E%3C/svg%3E")}
+header.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pbar{height:7px}.pbar div{background:linear-gradient(90deg,#E9A15F,#C0643A,#B05A8C);border-radius:4px}
+#prog{font-weight:700}
+.card{border-radius:18px;box-shadow:0 6px 18px -14px rgba(120,70,20,.45);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(120,70,20,.55)}
+.card:active{transform:scale(.99)}
+.btn{border-radius:14px;box-shadow:0 6px 14px -10px rgba(160,70,30,.8);transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{box-shadow:none}
+.num{border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.box{border-radius:16px}
+.quiz{border-radius:18px}
+.opt{border-radius:14px;transition:transform .12s,border-color .12s}
+.opt:hover:not(:disabled){transform:translateX(3px)}
+.opt.right{animation:fn-pop .45s}
+.opt.wrong{animation:fn-shake .4s}
+@keyframes fn-pop{40%{transform:scale(1.03)}}
+@keyframes fn-shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+/* 首頁：角色開場 */
+.fn-hero{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:end;margin:18px 0 6px}
+.fn-hero img{width:96px;height:auto;filter:drop-shadow(0 6px 8px rgba(90,60,20,.2));animation:fn-bob 4s ease-in-out infinite}
+@keyframes fn-bob{50%{transform:translateY(-4px)}}
+.fn-bub{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;font-size:15.5px;line-height:1.65;margin-bottom:22px}
+.fn-bub:before{content:"";position:absolute;left:-9px;bottom:18px;width:16px;height:16px;background:var(--surface);border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);transform:rotate(45deg)}
+.fn-bub b{color:var(--accent)}
+.fn-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
+.fn-stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center}
+.fn-stat b{display:block;font-size:22px;font-family:var(--serif);color:var(--accent);line-height:1.2}
+.fn-stat span{font-size:12.5px;color:var(--ink2)}
+/* 領域卡：顏色與圖示 */
+.card[data-d]{position:relative;padding-left:76px;border-left:6px solid var(--fn-c,var(--accent))}
+.fn-ic{position:absolute;left:14px;top:16px;width:48px;height:48px}
+.fn-ic svg{width:48px;height:48px;transform:rotate(-90deg)}
+.fn-ic i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:22px}
+.fn-stamp{position:absolute;right:12px;top:10px;font-size:13px;font-weight:700;color:var(--ok);border:2px solid var(--ok);border-radius:10px;padding:0 8px;transform:rotate(6deg);background:var(--ok-soft)}
+.card[data-l].fn-done{background:linear-gradient(90deg,var(--ok-soft),var(--surface) 60%)}
+/* 單元頁：角色小框 */
+.fn-say{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start}
+.fn-say img{width:52px;height:52px;object-fit:cover;object-position:50% 12%;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
+/* 完成提示 */
+.fn-toast{min-width:280px;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translate(-50%,140%);z-index:50;display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:10px 16px 10px 10px;box-shadow:0 14px 30px -16px rgba(80,40,10,.6);transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:92vw}
+.fn-toast.on{transform:translate(-50%,0)}
+.fn-toast img{width:54px;height:54px;object-fit:cover;object-position:50% 10%;border-radius:50%}
+.fn-toast b{display:block;font-size:16px}
+.fn-toast span{font-size:13.5px;color:var(--ink2)}
+.fn-p{position:fixed;z-index:60;pointer-events:none;font-size:18px;animation:fn-fly 1s ease-out forwards}
+@keyframes fn-fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){.fn-hero img,.opt.right,.opt.wrong,.fn-p{animation:none}.fn-p{display:none}.card,.btn,.opt{transition:none}}
