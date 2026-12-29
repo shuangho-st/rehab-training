@@ -530,7 +530,7 @@ function regPage(then){
 /* ===== 學習分析 ===== */
 const THEMES={safety:['安全判斷','吸入警訊、病人狀況、何時該停'],evidence:['證據與推論','有沒有依據、會不會以偏概全'],goal:['目標與紀錄','可測量、前後一致、寫得清楚'],adapt:['依個案調整','認知、溝通、疼痛、確認理解']};
 const ETH={au1:{e1:'evidence',e2:'safety',e3:'safety',e4:'safety',e5:'safety',e6:'safety',e7:'evidence'},au2:{p1:'safety',p2:'evidence',p3:'safety',p4:'safety',p5:'safety'},au3:{t1:'safety',t2:'safety',t3:'evidence',t4:'evidence',t5:'evidence'},w1:{a:'evidence',b:'evidence',c:'safety',d:'goal',e:'goal'},w2:{a:'safety',b:'adapt',c:'safety',d:'goal'},w5:{a:'evidence',b:'goal',c:'safety',d:'adapt'},w3:{a:'goal',b:'goal',c:'goal',d:'adapt',e:'evidence'},w4:{a:'goal',b:'adapt',c:'adapt',d:'adapt',e:'adapt'}};
-const COURSES=[['foundations','臨床基礎與專業規範'],['dysphagia','成人吞嚥評估'],['dysphagia-tx','成人吞嚥治療'],['aphasia','成人失語症'],['motor-speech','運動言語障礙'],['dysarthria-plan','吶吃評估與治療計畫設計'],['neurogenic-fluency','神經性不流暢'],['aphasia-aac','失語症溝通輔具設計'],['aac','輔助溝通系統'],['cognitive-communication','成人認知溝通障礙'],['voice','嗓音障礙'],['tracheostomy','氣切與說話瓣膜'],['head-neck','頭頸癌的吞嚥與溝通'],['instrumental','儀器吞嚥檢查判讀'],['elderly-care','高齡與護理之家吞嚥照護'],['evidence','實證臨床與個案報告'],['interprofessional','跨團隊合作與共享決策'],['capstone','綜合複習與總結評量']];
+const COURSES=[['foundations','臨床基礎與專業規範'],['dysphagia','成人吞嚥評估'],['dysphagia-tx','成人吞嚥治療'],['aphasia','成人失語症'],['motor-speech','運動言語障礙'],['dysarthria-plan','吶吃評估與治療計畫設計'],['neurogenic-fluency','神經性不流暢'],['aphasia-aac','失語症溝通輔具設計'],['aac','輔助溝通系統'],['cognitive-communication','成人認知溝通障礙'],['voice','嗓音障礙'],['tracheostomy','氣切與說話瓣膜'],['head-neck','頭頸癌的吞嚥與溝通'],['instrumental','儀器吞嚥檢查判讀'],['elderly-care','高齡與護理之家吞嚥照護'],['evidence','實證臨床與個案報告'],['interprofessional','跨團隊合作與共享決策'],['strategy-goal','選對策略、訂對目標'],['capstone','綜合複習與總結評量']];
 const THEME_COURSE={safety:['dysphagia','tracheostomy','instrumental'],evidence:['evidence','instrumental','dysphagia-tx'],goal:['aphasia','dysarthria-plan','motor-speech'],adapt:['cognitive-communication','motor-speech','aac']};
 const CURL=id=>'https://shuangho-st.github.io/rehab-training/'+id+'/';
 let glog=ld('anq-log',[]),crs=ld('anq-courses',{});
@@ -544,7 +544,67 @@ function stats(){
  return{th,fxAll,plays:glog.length,cleared:ALL.filter(s=>prog[s.id]>0).length,fp:glog.reduce((a,r)=>a+r.fp,0),h:glog.reduce((a,r)=>a+r.h,0),min:Math.round(glog.reduce((a,r)=>a+r.sec,0)/60)};
 }
 const pct=(a,b)=>b?Math.round(a/b*100):null;
-function courseStatus(id){const r=crs[id];if(!r)return['未回報','',null];return r.done>=r.total?['已完成','ok',r]:['部分完成','part',r]}
+/* 課程進度：同網站的課程頁會把完成單元存在這台裝置，直接讀；讀不到再用貼上的紀錄 */
+/* 共用紀錄表上的進度（iPhone 加到主畫面的 App 和瀏覽器的紀錄是分開的，所以也向紀錄表查）*/
+const CNAME={'aac':'輔助溝通系統（AAC）','aphasia-aac':'失語症溝通輔具設計','capstone':'綜合複習與總結評量','cognitive-communication':'成人認知溝通障礙','dysarthria-plan':'吶吃評估與治療計畫設計','dysphagia-tx':'吞嚥治療','elderly-care':'高齡與護理之家吞嚥照護','evidence':'實證臨床與個案報告','foundations':'臨床基礎與專業規範','head-neck':'頭頸癌的吞嚥與溝通','instrumental':'儀器吞嚥檢查判讀','interprofessional':'跨團隊合作與共享決策','neurogenic-fluency':'神經性不流暢：評估與治療計畫設計','strategy-goal':'選對策略、訂對目標','tracheostomy':'氣切與說話瓣膜','voice':'嗓音障礙'};
+let REM=ld('anq-remote',{t:0,c:{}});
+const doneMap=id=>{const c=LES[id],d=Object.assign({},ld(c.p+'-done',{}));((REM.c[id]||{}).L||[]).forEach(l=>d[l]=true);return d};
+const simMap=id=>{const c=LES[id],m=Object.assign({},ld(c.p+'-sim',{}));Object.entries((REM.c[id]||{}).S||{}).forEach(([k,b])=>{if(!m[k]||m[k].best<b)m[k]={best:b}});return m};
+async function syncRemote(then){if(!me||!navigator.onLine||Date.now()-REM.t<600000)return;REM.t=Date.now();sv('anq-remote',REM);
+ const res=await Promise.all(Object.entries(CNAME).map(async([id,cn])=>{try{const j=await (await fetch(API_URL+'?action=progress&course='+encodeURIComponent(cn)+'&name='+encodeURIComponent(me.name))).json();
+  return j&&j.ok?[id,{L:Object.keys(j.lessons||{}),S:Object.fromEntries(Object.entries(j.sims||{}).map(([k,v])=>[k,v.best||0]))}]:null}catch(e){return null}}));
+ let ch=false;res.filter(Boolean).forEach(([id,v])=>{if(JSON.stringify(REM.c[id])!==JSON.stringify(v)){REM.c[id]=v;ch=true}});sv('anq-remote',REM);if(ch&&then)then()}
+function localCourse(id){const c=LES[id];if(!c)return null;const d=doneMap(id),n=c.L.filter(([l])=>d[l]).length;return n?{done:n,total:c.L.length,q:'',date:'本機'}:null}
+function courseStatus(id){const a=localCourse(id),b=crs[id];const r=a&&(!b||a.done>=b.done)?a:b;if(!r)return['未開始','',null];return r.done>=r.total?['已完成','ok',r]:['部分完成','part',r]}
+/* ---------- 每日課表（按表操課）---------- */
+const LES={"aac":{"p":"aac","L":[["a1","輔助溝通的類型"],["a2","適用對象"],["a3","常見迷思"],["b1","特徵配對的評估架構"],["b2","動作與選擇方式"],["b3","語言與符號"],["c1","建置與教學"],["c2","溝通夥伴訓練"],["c3","追蹤與資源"]],"C":["s1","s2"]},"aphasia":{"p":"aph","L":[["a1","語言優勢半球與語言網絡"],["a2","關鍵構造與對應症狀"],["a3","血管分佈與常見病灶型態"],["a4","雙流模型與進行性失語的病灶"],["b1","流暢度：怎麼判斷才不會錯"],["b2","聽理解障礙的層次"],["b3","複誦與錯語的種類"],["b4","命名困難與重要鑑別"],["c1","八型總表"],["c2","三問決策流程（互動練習）"],["c3","皮質下失語與其他特殊情況"],["d1","評估前：個案史與影響因素"],["d2","自發言語樣本：收集與分析"],["d3","理解與複誦的探測設計"],["d4","命名探測與提示階層"],["d5","功能性溝通與評估摘要"],["e0","失語症治療原則"],["e1","從測驗結果到問題清單"],["e2","治療取向與方法選擇"],["e3","提示階層與治療中的回饋"],["e4","治療目標的寫法"],["e5","劑量、成效與家屬"]],"C":[]},"aphasia-aac":{"p":"aaa","L":[["a1","為什麼失語症病人需要溝通輔具"],["a2","失語症病人的輔具類型"],["a3","設計原則"],["b1","要評估的能力"],["b2","溝通需求詢問表單：要問什麼"],["b3","溝通需求詢問表單：怎麼設計"],["c1","版面組織的思考模式"],["c2","符號、格數、字級與色彩"],["c3","建置、訓練與更新"]],"C":["s1","s2"]},"capstone":{"p":"cap","L":[["a1","獨立執業需要的能力"],["a2","總結評核方式"]],"C":["s1","s2","s3","s4","s5"]},"cognitive-communication":{"p":"cgc","L":[["a1","認知與溝通的關係"],["a2","篩檢與標準化評估"],["a3","功能性評估"],["b1","右半球損傷的溝通特徵"],["b2","腦外傷的認知溝通"],["b3","介入：策略訓練與外在輔助"],["c1","失智症的溝通變化"],["c2","失智症的介入"],["c3","照顧者溝通訓練"]],"C":["s1","s2"]},"dysarthria-plan":{"p":"dap","L":[["a1","評估前準備"],["a2","評估流程與時間分配"],["a3","聽知覺評分：用評分表記錄"],["a4","計算可理解度與溝通效率"],["b1","整理發現：哪個問題影響最大"],["b2","寫評估摘要"],["c1","問題清單與優先順序"],["c2","可刺激性測試：先試再決定"],["c3","寫治療目標"],["c4","設計每一次治療"],["c5","追蹤成效與調整計畫"]],"C":["s1","s2","s3"]},"dysphagia":{"p":"dys","L":[["a1","正常吞嚥：四期與六道瓣膜"],["a2","神經控制與不同病灶的表現"],["a3","吞嚥與呼吸的協調"],["b1","接到會診：病歷要看什麼"],["b2","進病房前：安全與感控"],["b3","與護理師、家屬的溝通"],["b4","紀錄與建議的寫法"],["c1","篩檢工具與它們的限制"],["c2","口腔動作與腦神經檢查"],["c3","試餵流程與停止標準"],["c4","IDDSI 質地分級"],["c5","代償策略"],["d1","靜默吸入與高風險族群"],["d2","何時安排儀器檢查"],["d3","把評估變成建議"]],"C":["s1","s2","s3"]},"dysphagia-tx":{"p":"dtx","L":[["a1","代償策略與復健訓練"],["a2","神經可塑性與運動劑量"],["a3","目標設定與成效指標"],["b1","依生理問題選擇治療"],["b2","舌與咽部的訓練"],["b3","舌骨喉部上抬與環咽開口"],["b4","氣道保護手法與呼氣肌力訓練"],["c1","神經肌肉電刺激（NMES）"],["c2","生物回饋與其他刺激方法"],["c3","以進食為核心的結構化療程"],["d1","中風後吞嚥治療與管路移除"],["d2","頭頸癌病人的吞嚥治療"],["d3","衰弱與失智長者：照護目標與共享決策"],["d4","氣切病人的吞嚥與說話瓣膜"],["d5","家屬衛教與居家練習"]],"C":["s1","s2","s3"]},"elderly-care":{"p":"eld","L":[["a1","老化與吞嚥"],["a2","衰弱與肌少症"],["a3","多重用藥與吞嚥"],["b1","機構住民的吞嚥篩檢與評估"],["b2","用餐環境與餵食技巧"],["b3","口腔照護"],["c1","舒適進食與照護目標"],["c2","共享決策的實作"],["c3","與機構團隊合作"]],"C":["s1","s2"]},"evidence":{"p":"ebp","L":[["a1","從臨床問題到可搜尋的問題"],["a2","搜尋策略"],["a3","資料庫與資源"],["b1","證據等級與研究設計"],["b2","評讀一篇治療研究"],["b3","把證據用在病人身上"],["c1","成效測量與單一個案設計"],["c2","個案報告的寫法"],["c3","發表與倫理"]],"C":["s1","s2"]},"foundations":{"p":"fnd","L":[["a1","病人辨識與病人安全"],["a2","感染控制：手部衛生與隔離"],["a3","病房安全與緊急狀況"],["b1","常用醫學縮寫"],["b2","會診流程與會診單"],["b3","SOAP 紀錄怎麼寫"],["b4","交班與跨團隊溝通"],["c1","ICF 架構與以人為中心"],["c2","專業倫理與隱私"],["c3","與病人和家屬溝通"],["d1","實證臨床入門"],["d2","SNAPPS：個案報告的方法"],["d3","觀察日誌與反思"]],"C":["s1","s2","s3"]},"head-neck":{"p":"hnc","L":[["a1","手術對吞嚥與說話的影響"],["a2","放射與化學治療的影響"],["a3","生活品質與心理"],["b1","治療前與治療中：預防"],["b2","術後與治療後的復健"],["b3","張口困難"],["c1","全喉切除後的發聲方式"],["c2","口腔術後的構音"],["c3","造口照護與團隊支持"]],"C":["s1","s2"]},"instrumental":{"p":"ins","L":[["a1","VFSS 與 FEES 的比較"],["a2","檢查前的準備與流程"],["a3","安全與團隊合作"],["b1","看什麼：各期的觀察重點"],["b2","吸入的時機與機轉"],["b3","殘留的判讀與量表"],["c1","報告的寫法"],["c2","從檢查到治療計畫"],["c3","常見的判讀陷阱"]],"C":["s1","s2"]},"interprofessional":{"p":"ipe","L":[["a1","團隊成員的角色"],["a2","跨團隊溝通"],["a3","團隊會議與家庭會議"],["b1","共享決策的概念與步驟"],["b2","決策輔助工具"],["b3","在吞嚥照護中的應用"],["c1","傳達困難的消息"],["c2","拒絕治療與不遵從建議"],["c3","倫理原則與困境"]],"C":["s1","s2"]},"motor-speech":{"p":"ms","L":[["a1","言語產生的運動控制"],["a2","Mayo 分類（一）：弛緩型、痙攣型、單側上運動神經元型"],["a3","Mayo 分類（二）：運動失調型、運動不足型、運動過度型、混合型"],["a4","言語失用（AOS）"],["b1","評估前與口腔周邊檢查"],["b2","言語作業：持續發聲、交替運動與朗讀"],["b3","聽知覺判讀：怎麼從聲音找出類型"],["b4","可理解度與溝通功能"],["b5","評估摘要與鑑別診斷"],["c1","動作學習原則"],["c2","構音障礙治療：依次系統"],["c3","言語失用治療"],["c4","輔助溝通與溝通夥伴訓練"],["d1","病房床邊的言語評估"],["d2","目標設定與治療計畫"]],"C":["s1","s2","s3"]},"neurogenic-fluency":{"p":"nfl","L":[["a1","什麼是後天神經性不流暢"],["a2","和其他不流暢的鑑別"],["a3","心因性不流暢的辨認與態度"],["b1","個案史與評估前準備"],["b2","言語樣本的收集與分析"],["b3","鑑別與評估摘要"],["c1","治療取向與策略"],["c2","撰寫治療目標"],["c3","每次治療的安排與成效追蹤"]],"C":["s1","s2","s3"]},"strategy-goal":{"p":"stg","L":[["a1","從表現找線索"],["a2","提示階層與記錄"],["b1","從他人提醒到自行覺察"],["b2","語誤出現時怎麼回應"],["c1","治療目的比動作標準重要"],["c2","SOVT 與吞嚥安全"]],"C":["s1","s2","s3"]},"tracheostomy":{"p":"trc","L":[["a1","認識氣切管：構造與功能"],["a4","不同種類氣切管的比較"],["a2","氣切對溝通的影響"],["a3","氣切對吞嚥的影響"],["b1","說話瓣膜的原理與條件"],["b2","試戴流程"],["b3","監測與停止標準"],["c1","氣切病人的吞嚥評估"],["c2","說話瓣膜與吞嚥"],["c3","拔管的過程與團隊合作"]],"C":["s1","s2"]},"voice":{"p":"voi","L":[["a1","發聲生理"],["a2","嗓音評估流程"],["a3","聽知覺與簡易測量"],["b1","結構性：聲帶結節、息肉與囊腫"],["b2","神經性：聲帶麻痺與巴金森氏症"],["b3","功能性：肌肉緊張性發聲障礙"],["c1","嗓音衛生與用聲調整"],["c2","直接嗓音治療技巧"],["c3","類化與成效追蹤"]],"C":["s1","s2"]}};
+/* 每週要讀的課程（督導可調整）；每週的單元平均分到週一到週五 */
+const PLAN=[[1,['foundations']],[2,['dysphagia']],[3,['dysphagia-tx']],[4,['instrumental']],[5,['aphasia']],[6,['aphasia','strategy-goal']],[7,['motor-speech']],[8,['dysarthria-plan','neurogenic-fluency']],[9,['aphasia-aac']],
+ [10,['head-neck']],[11,['tracheostomy']],[12,['cognitive-communication']],[13,['voice']],[14,['aac']],[15,['elderly-care']],[16,['interprofessional']],[17,['evidence']],[18,['capstone']]];
+const COURSE_NAME_OF=id=>(COURSES.find(c=>c[0]===id)||[id,id])[1];
+function planItems(){/* 依週次展開成每天的項目 */
+ const days=[],used={};
+ PLAN.forEach(([w,cs])=>{const items=[];
+  cs.forEach(id=>{const c=LES[id];if(!c)return;used[id]=(used[id]||0)+1;const share=PLAN.filter(([,x])=>x.includes(id)).length,k=used[id];
+   const L=c.L,per=Math.ceil(L.length/share),part=L.slice((k-1)*per,k*per);
+   part.forEach(([lid,t])=>items.push({c:id,l:lid,t}));
+   if(k===share&&c.C.length)items.push({c:id,sim:1,t:'完成模擬個案（每個 80 分以上）'})});
+  for(let d=0;d<5;d++){const a=Math.floor(items.length*d/5),b=Math.floor(items.length*(d+1)/5);days.push({w,d,items:items.slice(a,b)})}});
+ return days}
+function itemDone(x){const c=LES[x.c];if(x.sim){const sm=simMap(x.c);return c.C.every(id=>sm[id]&&sm[id].best>=80)}return !!doneMap(x.c)[x.l]}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function workdayIndex(start,now){/* 從開始日算第幾個工作天（週一到週五），開始日當天＝0 */
+ const a=new Date(start+'T00:00:00'),b=new Date(ymd(now)+'T00:00:00');if(b<a)return -1;let n=0;
+ for(const t=new Date(a);t<b;t.setDate(t.getDate()+1)){const g=t.getDay();if(g&&g<6)n++}
+ const g=b.getDay();return g===0||g===6?n-1:n}
+function todayPlan(){const st=ld('anq-start','');if(!st)return null;const days=planItems(),i=workdayIndex(st,new Date());
+ if(i<0)return{st,i,today:null,late:[],days};const today=days[Math.min(i,days.length-1)];
+ const late=days.slice(0,Math.min(i,days.length)).flatMap(d=>d.items).filter(x=>!itemDone(x));return{st,i,today,late,days}}
+function itemRow(x){const ok=itemDone(x);return`<a class="li" href="${CURL(x.c)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit${ok?';opacity:.6':''}">${ok?'✅':'⬜'} <b>${esc(COURSE_NAME_OF(x.c))}</b>｜${esc(x.t)}</a>`}
+function planCard(){const P=todayPlan();
+ if(!P)return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📅 每日課表</b><p>設定實習開始日，就會排出每天要讀的線上課程。</p><button class="btn soft" id="plango" style="min-height:40px">設定開始日</button></div></section>`;
+ const t=P.today,left=t?t.items.filter(x=>!itemDone(x)).length:0;
+ return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📅 今天的課表</b>
+  <p>${t?`第 ${t.w} 週・第 ${t.d+1} 天：${t.items.length?`${t.items.length} 個單元，還剩 ${left} 個`:'今天沒有排課，可以複習或補進度'}`:'實習還沒開始'}${P.late.length?`；之前還有 <b>${P.late.length}</b> 個沒讀完`:''}</p>
+  <button class="btn soft" id="plango" style="min-height:40px">看課表</button></div></section>`}
+function planPage(){
+ stopVoice();window.scrollTo(0,0);const P=todayPlan(),st=ld('anq-start','');
+ app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">📅 每日課表</span></div>
+ <div class="end" style="text-align:left"><h2 style="text-align:center">📅 按表操課</h2>
+ <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>每天讀一點，比考前一次讀完有用。讀完的單元會自動打勾。</div></div>
+ <p style="margin-top:12px"><label>實習開始日：<input type="date" id="pst" value="${esc(st)}" style="font:16px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:10px;padding:6px"></label> <button class="btn soft" id="psv" style="min-height:40px">儲存</button></p>
+ ${P?`${P.today?`<p class="r" style="margin:14px 0 6px;font-size:18px">今天（第 ${P.today.w} 週・第 ${P.today.d+1} 天）</p>${P.today.items.map(itemRow).join('')||'<p class="note">今天沒有排課。</p>'}`:'<p class="note">實習還沒開始。</p>'}
+  ${P.late.length?`<p class="r" style="margin:16px 0 6px;font-size:18px">之前還沒讀完（${P.late.length}）</p>${P.late.slice(0,15).map(itemRow).join('')}${P.late.length>15?`<p class="note">還有 ${P.late.length-15} 個…</p>`:''}`:''}
+  <p class="r" style="margin:16px 0 6px;font-size:18px">整份課表</p>
+  ${PLAN.map(([w,cs])=>{const ds=P.days.filter(d=>d.w===w),all=ds.flatMap(d=>d.items),n=all.filter(itemDone).length;
+   return`<details class="li" ${P.today&&P.today.w===w?'open':''}><summary><b>第 ${w} 週</b>｜${cs.map(c=>esc(COURSE_NAME_OF(c))).join('、')}　<span class="note">${n}/${all.length}</span></summary>
+   ${ds.map(d=>`<p style="margin:8px 0 2px"><b>第 ${d.d+1} 天</b></p>${d.items.map(itemRow).join('')||'<p class="note">（無）</p>'}`).join('')}</details>`}).join('')}`
+ :'<p class="note">先設定實習開始日。</p>'}
+ <p class="note" style="margin-top:12px">點單元會開啟課程網站。進度是讀這台裝置上的課程紀錄，換手機時在課程頁輸入同一個姓名就能接回。</p></div>`;
+ document.getElementById('back').onclick=map;
+ syncRemote(()=>{if(document.getElementById('pst'))planPage()});
+ document.getElementById('psv').onclick=()=>{const v=document.getElementById('pst').value;if(v){sv('anq-start',v);queue({type:'每日課表',title:'設定開始日',note:v})}planPage()};
+}
 function importCourses(txt){
  const re=/([^\n｜]+?)自學紀錄｜[^｜\n]*｜\s*([\d\/]+)[\s\S]*?完成單元：\s*(\d+)\s*\/\s*(\d+)(?:\s*測驗首答正確：\s*(\d+)\s*\/\s*(\d+))?/g;let m,n=0;
  while((m=re.exec(txt))){const t=m[1].trim(),c=COURSES.filter(([,name])=>t.includes(name.replace('（AAC）',''))).sort((a,b)=>b[1].length-a[1].length)[0];
@@ -556,7 +616,7 @@ function advice(S){
  const out=[];
  weak.filter(([,r])=>r<0.8).slice(0,2).forEach(([k,r])=>{const c=THEME_COURSE[k].map(id=>COURSES.find(x=>x[0]===id)).find(x=>courseStatus(x[0])[0]!=='已完成');
   out.push(`「${THEMES[k][0]}」修正正確率 ${Math.round(r*100)}%，${c?`建議接著上「<a href="${CURL(c[0])}" target="_blank" rel="noopener">${c[1]}</a>」`:'相關課程都完成了，建議找督導一起看錯在哪'}。`)});
- COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').forEach(([id,name])=>out.push(`「<a href="${CURL(id)}" target="_blank" rel="noopener">${name}</a>」做到 ${crs[id].done}/${crs[id].total}，把剩下的完成。`));
+ COURSES.filter(([id])=>courseStatus(id)[0]==='部分完成').forEach(([id,name])=>out.push(`「<a href="${CURL(id)}" target="_blank" rel="noopener">${name}</a>」做到 ${courseStatus(id)[2].done}/${courseStatus(id)[2].total}，把剩下的完成。`));
  if(S.cleared<ALL.length)out.push(`冒險還有 ${ALL.length-S.cleared} 關沒過，下一關是「${esc((ALL.find(s=>!(prog[s.id]>0))||{}).title||'')}」。`);
  if(!out.length)out.push('目前沒有明顯弱項，繼續保持，可以挑戰把每關都拿三顆星。');
  return out;
@@ -578,12 +638,13 @@ function analysisPage(){
  app.innerHTML=`<div class="bar"><button class="btn soft" id="back" style="min-height:40px;padding:6px 14px">← 地圖</button><span class="pill">📊 學習分析</span></div>
  <div class="end" style="text-align:left"><h2 style="text-align:center">📊 我走到哪裡了？</h2>
  <div class="talk"><div>${owl(56)}</div><div class="bubble"><b>阿梟督導：</b>冒險走到一半，我們停下來看看數據。不是打分數，是找出下一步最值得練的地方。</div></div>
+ ${planCard()}
  <p class="r" style="margin:14px 0 6px;font-size:18px">冒險數據</p>
  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${tile(S.cleared+'/'+ALL.length,'過關')}${tile(fxp==null?'-':fxp+'%','修正正確率')}${tile(S.fp,'誤判次數')}${tile(S.min+' 分','遊玩時間')}</div>
  <p class="r" style="margin:16px 0 6px;font-size:18px">四種能力</p>
  ${Object.entries(S.th).map(([k,v])=>{const p=pct(v.ok,v.n);return`<p style="margin:6px 0"><b style="display:inline-block;width:6.5em">${THEMES[k][0]}</b>${bar(p)} <b>${p==null?'—':p+'%'}</b><br><span class="note" style="margin-left:6.5em">${v.n?v.ok+'/'+v.n+'｜':''}${THEMES[k][1]}</span></p>`}).join('')}
  <p class="note">每抓到一個錯、選修正時算一次。紅色低於 60%，黃色低於 80%。</p>
- <p class="r" style="margin:16px 0 6px;font-size:18px">線上課程完成度 <span class="note">已完成 ${done}・部分完成 ${part}・未回報 ${COURSES.length-done-part}</span></p>
+ <p class="r" style="margin:16px 0 6px;font-size:18px">線上課程完成度 <span class="note">已完成 ${done}・部分完成 ${part}・未開始 ${COURSES.length-done-part}</span></p>
  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">${COURSES.map(([id,n])=>{const[s,c,r]=courseStatus(id);return`<a href="${CURL(id)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border:2px solid ${c==='ok'?'#6fd3b5':c==='part'?'#ffc23d':'var(--line)'};background:${c==='ok'?'#eafaf4':c==='part'?'#fff7e0':'var(--bg)'};border-radius:12px;padding:6px 10px;font-size:14px">${c==='ok'?'✔':c==='part'?'◐':'○'} <b>${n}</b><br><span class="note">${s}${r?`｜${r.done}/${r.total} 單元${r.q?'｜測驗 '+r.q:''}｜${esc(r.date)}`:''}</span></a>`}).join('')}</div>
  <details style="margin-top:8px"><summary class="note" style="cursor:pointer">匯入線上課程紀錄</summary><p class="note">在每門線上課程首頁按「複製我的學習紀錄」，貼到下面（可以一次貼好幾門）。</p>
  <textarea id="cin" style="width:100%;min-height:90px;font:14px 'Noto Sans TC',sans-serif;border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)"></textarea>
@@ -595,6 +656,7 @@ function analysisPage(){
  <p class="note">${REAL.map(q=>{const st=quests[q.id];return`${q.icon} ${esc(q.title.replace('現實任務｜',''))} ${st?st.done.length:0}/${q.steps.length}`}).join('　')}</p>
  <div class="tools" style="justify-content:center"><button class="btn" id="cpan">複製分析給督導</button></div><div id="anbox"></div>
  <p class="note">${esc(syncNote())}${me?'（'+esc(me.name)+'）':''}</p></div>`;
+ {const pg=document.getElementById('plango');if(pg)pg.onclick=planPage}syncRemote(()=>{if(document.getElementById('cpan'))analysisPage()});
  document.getElementById('back').onclick=map;
  document.getElementById('cimp').onclick=()=>{const n=importCourses(document.getElementById('cin').value);if(n){sv('anq-an-sent','');analysisPage()}else document.getElementById('cmsg').textContent='沒有讀到紀錄，請貼「複製我的學習紀錄」的完整文字。'};
  document.getElementById('cpan').onclick=()=>{const t=analysisText(),box=document.getElementById('anbox');const show=m=>{box.innerHTML=`<p class="note">${m}</p><textarea readonly style="width:100%;min-height:150px;font:14px 'Noto Sans TC',sans-serif;border-radius:12px;padding:8px">${esc(t)}</textarea>`};
@@ -625,6 +687,7 @@ function map(){
   <p style="margin-top:8px"><span class="pill">⭐ ${total} / ${ALL.length*3}</span> <button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="chars" style="min-height:36px;padding:4px 14px;font-size:15px">👥 認識角色</button> <button class="btn soft" id="anl" style="min-height:36px;padding:4px 14px;font-size:15px">📊 學習分析</button></p></div>
   <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
  ${moodCard()}
+ ${planCard()}
  ${(()=>{const open=memo.items.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,3);
   return`<section class="hero" style="margin-top:14px;grid-template-columns:minmax(0,1fr)"><div><b class="r" style="font-size:20px;font-weight:400">📒 督導叮嚀本</b>
   ${open.length?open.map(x=>`<p style="margin:6px 0 0"><span class="pill" style="font-size:13px">${esc(x.sup)}</span> ${esc(x.txt.slice(0,40))}${x.txt.length>40?'…':''}${x.due?` <span class="note">期限 ${esc(x.due)}</span>`:''}</p>`).join(''):'<p>督導交代的事，隨手記在這裡。</p>'}
@@ -651,7 +714,8 @@ function map(){
  const ib=document.getElementById('inst');if(ib)ib.onclick=()=>{if(window._bip){window._bip.prompt();window._bip=null;ib.remove()}};
  document.getElementById('memo').onclick=()=>memoPage();
  document.getElementById('chars').onclick=charsPage;
- document.getElementById('anl').onclick=analysisPage;document.getElementById('anl2').onclick=analysisPage;
+ document.getElementById('anl').onclick=analysisPage;
+ const pg=document.getElementById('plango');if(pg)pg.onclick=planPage;document.getElementById('anl2').onclick=analysisPage;
  app.querySelectorAll('.sos').forEach(b=>b.onclick=helpPanel);
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=(document.getElementById('mnote')||{}).value||'';moods=moods.filter(m=>m.d!==today());moods.push({d:today(),v:+b.dataset.m,n:n.trim().slice(0,200)});queue({type:'心情溫度',title:MOODS[+b.dataset.m-1][1],score:+b.dataset.m,note:n.trim().slice(0,200)});moods=moods.slice(-60);sv('anq-mood',moods);if(lowStreak()&&ld('anq-low-sent','')!==today()){sv('anq-low-sent',today());queue({type:'心情提醒',title:moods.slice(-2).map(m=>m.d+' '+MOODS[m.v-1][1]).join('、')})}map()});
  const rm=document.getElementById('remood');if(rm)rm.onclick=()=>{moods=moods.filter(m=>m.d!==today());sv('anq-mood',moods);map()};
