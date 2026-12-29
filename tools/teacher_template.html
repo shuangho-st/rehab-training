@@ -118,6 +118,9 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  <div class="top" style="margin-top:10px"><div><h1>${esc(n)}</h1><div class="sub">${esc(u.role)}・最近使用 ${ago(u.last)}${u.start?'・實習開始日 '+esc(u.start):''}</div></div><button class="ghost noprint" onclick="print()">列印</button></div>
  <div style="margin:6px 0">${f.map(([c,t])=>`<span class="tag ${c}">${t}</span> `).join('')}</div>
 
+ <h2>給學員的便條</h2>
+ <div class="card" id="notebox">${noteBox(n)}</div>
+
  <h2>心情（最近 30 天）</h2>
  <div class="card">${u.moods.length?moodChart(u):'<span class="sub">還沒有心情紀錄。</span>'}
  ${notes.length?'<div class="sub" style="margin-top:8px">學員寫下的話</div>'+notes.map(x=>`<div class="note"><b>${md(x.t)} ${MOODS[x.s-1][1]}</b>　${esc(x.note)}</div>`).join(''):''}</div>
@@ -140,8 +143,24 @@ function detail(n){const u=DATA.people[n];if(!u){location.hash='';return}
  ${WORLDS.map(([w,st])=>`<tr><td colspan="3" class="sub" style="background:#faf5ec">${esc(w)}</td></tr>`+st.map(([id,t])=>{const b=best[id];return `<tr><td>${esc(t)}</td><td>${b?`<span class="tag ${b.score>=80?'ok':b.score>=60?'warn':'bad'}">${b.score}%</span>`:'<span class="sub">未玩</span>'}</td><td>${b?b.n:''}</td></tr>`}).join('')).join('')}</table>
  ${u.coach.length?`<div class="sub" style="margin-top:8px">AI 回饋練習 ${u.coach.length} 次，最近 ${u.coach.sort((a,b)=>b.t-a.t)[0].score} 分</div>`:''}</div>
  ${tasks.length?`<h2>現實任務</h2><div class="card">${tasks.map(t=>`<div class="row"><span>${esc(t.title)}</span><b>${t.done}/${t.n}</b></div>${t.note?`<div class="sub">${esc(t.note)}</div>`:''}`).join('')}</div>`:''}`;
- document.getElementById('bk').onclick=()=>{location.hash=''};scrollTo(0,0)}
+ document.getElementById('bk').onclick=()=>{location.hash=''};wireNote(n);scrollTo(0,0)}
 
+/* 便條：寫了會出現在學員 App 地圖最上面（有綁 LINE 也會推播） */
+let NOTES={};
+function noteBox(n){const list=(NOTES[n]||[]).slice().sort((a,b)=>b.t-a.t);
+ return `<p class="sub" style="margin:0 0 6px">寫一句鼓勵、提醒或回饋，會以便條出現在學員的小安 App。</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><input id="nfrom" placeholder="署名，例如：阿梟督導、江老師" value="${esc(localStorage.getItem('st-tname')||'')}" style="flex:1;min-width:160px"></div>
+ <textarea id="ntext" rows="3" maxlength="500" placeholder="例如：這週的 SOAP 目標寫得很清楚，下週試著把評估結果寫成可量化的短期目標。" style="width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px"></textarea>
+ <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button id="nsend">送出便條</button><span class="sub" id="nmsg"></span></div>
+ ${list.length?`<details style="margin-top:10px" ${list.length<4?'open':''}><summary class="sub">已送出的便條（${list.length}）</summary>${list.map(x=>`<div class="row"><span>${md(x.t)} ${esc(x.from)}：${esc(x.text)}</span><b class="sub">${x.read?'已讀':'未讀'}</b></div>`).join('')}</details>`:''}`}
+function wireNote(n){const b=document.getElementById('nsend');if(!b)return;b.onclick=async()=>{const text=document.getElementById('ntext').value.trim(),from=document.getElementById('nfrom').value.trim()||'督導',msg=document.getElementById('nmsg');
+ if(!text){msg.textContent='請先寫內容';return}localStorage.setItem('st-tname',from);
+ if(DEMO){(NOTES[n]=NOTES[n]||[]).push({t:Date.now(),from,text,read:0});document.getElementById('notebox').innerHTML=noteBox(n);wireNote(n);return}
+ b.disabled=true;msg.textContent='送出中…';
+ try{const j=await (await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'note',key:localStorage.getItem('st-tkey'),name:n,text,from})})).json();
+  if(!j.ok)throw new Error(j.error==='key'?'密碼不對':'後台還沒更新');(NOTES[n]=NOTES[n]||[]).push({t:Date.now(),from,text,read:0});document.getElementById('notebox').innerHTML=noteBox(n);wireNote(n);document.getElementById('nmsg').textContent='已送出 ✓'}
+ catch(e){b.disabled=false;msg.textContent='沒送出：'+e.message}}}
+async function loadNotes(){if(DEMO)return;try{const j=await (await fetch(API_URL+'?action=notesall&key='+encodeURIComponent(localStorage.getItem('st-tkey')||''))).json();if(j.ok){NOTES=j.notes||{};const h=decodeURIComponent(location.hash.slice(1));if(h&&document.getElementById('notebox')){document.getElementById('notebox').innerHTML=noteBox(h);wireNote(h)}}}catch(e){}}
 function route(){if(!DATA)return;const h=decodeURIComponent(location.hash.slice(1));h&&DATA.people[h]?detail(h):list()}
 addEventListener('hashchange',route);
 
@@ -155,7 +174,7 @@ async function load(){
  document.getElementById('app').innerHTML='<p class="sub">讀取紀錄表中…（約 5–10 秒）</p>';
  try{const j=await (await fetch(API_URL+'?action=overview&key='+encodeURIComponent(k))).json();
   if(!j.ok){if(j.error==='key'){localStorage.removeItem('st-tkey');return login('密碼不對，或後台還沒設定 TEACHER_KEY。')}if(!j.people)return login('後台還沒更新到有教師總覽的版本。');}
-  DATA=j;route()}catch(e){document.getElementById('app').innerHTML=`<div class="card">讀不到紀錄表（${esc(e.message)}）。請確認網路後重新整理。</div>`}}
+  DATA=j;route();loadNotes()}catch(e){document.getElementById('app').innerHTML=`<div class="card">讀不到紀錄表（${esc(e.message)}）。請確認網路後重新整理。</div>`}}
 
 function demo(){/* 示範資料：虛構學員 */const now=Date.now(),t=d=>now-d*DAY,mk=(arr)=>arr.map(([d,s,note])=>({t:t(d),s,note:note||''}));
  const crs=(ids,frac)=>Object.fromEntries(ids.map(id=>[CNAME[id],{L:LES[id].L.slice(0,Math.round(LES[id].L.length*frac)).map(x=>x[0]),S:Object.fromEntries(LES[id].C.map(k=>[k,frac>=1?88:0])),last:t(2)}]));

@@ -684,11 +684,60 @@ async function aiNewStage(btn){
   ALL.push({...j.stage,wi:0,si:-1});play(ALL.length-1);
  }catch(e){msg.textContent=e.message||'AI 暫時沒有回應，稍後再試。';btn.disabled=false}
 }
+/* ===== 使用說明（第一次進地圖時出現，地圖下方可重看） ===== */
+const GUIDE=[
+ ['🗺️','冒險地圖','三個區域、8 道關卡，可以照自己想練的挑。點出紀錄裡錯的句子、選對修正，就能過關。',()=>bunny('happy',86)],
+ ['📅','每日課表','設定實習開始日，每天會排好要讀的線上課程和小安關卡。讀完的會自動打勾，按表操課就好。',()=>owl(80)],
+ ['🌡️','心情溫度計','每天花 10 秒記心情。連續幾天比較累的時候，鹿鹿老師會知道，主動來關心你。',()=>deer(80)],
+ ['🆘','求救與便條','卡住了、撐不住了，按「🆘 求救」就能請老師來找你。督導留給你的便條，也會出現在地圖最上面。',()=>owl(80)],
+ ['📱','LINE 提醒','綁定 LINE 之後，上班日早上會收到今天的課表，傍晚提醒你記心情。在地圖下方的「📱 LINE 提醒」設定。',()=>bunny('happy',86)]];
+function guide(then){if(document.getElementById('guidem'))return;let k=0;const m=document.createElement('div');m.className='modal';m.id='guidem';document.body.appendChild(m);
+ const draw=()=>{const [ic,t,d,art]=GUIDE[k],last=k===GUIDE.length-1;
+  m.innerHTML=`<div class="sheet" role="dialog" aria-label="使用說明" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 6px">${art()}</div>
+  <h3 class="r" style="margin:0 0 6px;font-size:22px">${ic} ${t}</h3><p style="margin:0 auto 14px;max-width:420px">${d}</p>
+  <p class="note">${GUIDE.map((_,i)=>i===k?'●':'○').join(' ')}</p>
+  <div class="tools" style="justify-content:center">${k?'<button class="btn soft" id="gpv">上一頁</button>':'<button class="btn soft" id="gsk">略過</button>'}<button class="btn" id="gnx">${last?'開始冒險':'下一頁 ▸'}</button></div></div>`;
+  const done=()=>{m.remove();markSeen('guide');if(then)then()};
+  const pv=m.querySelector('#gpv'),sk=m.querySelector('#gsk');if(pv)pv.onclick=()=>{k--;draw()};if(sk)sk.onclick=done;
+  m.querySelector('#gnx').onclick=()=>{if(last)done();else{k++;draw()}};m.querySelector('#gnx').focus()};
+ draw()}
+
+/* ===== 督導便條（老師在教師總覽寫，App 每 10 分鐘向紀錄表查一次） ===== */
+let NOTES=ld('anq-notes',{t:0,list:[],read:{}});
+async function syncNotes(force){if(!me||!navigator.onLine||(!force&&Date.now()-NOTES.t<600000))return;NOTES.t=Date.now();sv('anq-notes',NOTES);
+ try{const j=await (await fetch(API_URL+'?action=notes&name='+encodeURIComponent(me.name))).json();if(j&&j.ok&&Array.isArray(j.notes)){
+  const ch=JSON.stringify(j.notes.map(n=>n.id))!==JSON.stringify(NOTES.list.map(n=>n.id));NOTES.list=j.notes;j.notes.forEach(n=>{if(n.read)NOTES.read[n.id]=1});sv('anq-notes',NOTES);
+  if(ch&&document.getElementById('notecard')!==null&&typeof map==='function'&&document.querySelector('.duo'))map()}}catch(e){}}
+function noteCard(){const un=NOTES.list.filter(n=>!NOTES.read[n.id]);if(!un.length)return '<div id="notecard" hidden></div>';
+ return `<section class="hero" id="notecard" style="margin-top:14px;grid-template-columns:auto minmax(0,1fr);background:#fff8e6;border:2px dashed #e6c27a"><div>${owl(62)}</div><div>
+ <b class="r" style="font-size:20px;font-weight:400">📝 ${esc(un[un.length-1].from)}給你的便條</b>
+ ${un.map(n=>`<p style="margin:8px 0 0;white-space:pre-wrap">${esc(n.text)}<br><span class="note">${new Date(n.t).toLocaleDateString('zh-TW')}</span></p>`).join('')}
+ <div class="tools" style="margin-top:10px"><button class="btn" id="noteok">收到了 👍</button>${NOTES.list.length>un.length?'<button class="btn soft" id="noteall">以前的便條</button>':''}</div></div></section>`}
+function notesPage(){const m=document.createElement('div');m.className='modal';document.body.appendChild(m);
+ m.innerHTML=`<div class="sheet" role="dialog" aria-label="督導便條"><h3>📝 督導便條</h3>${NOTES.list.slice().reverse().map(n=>`<div class="li"><b>${esc(n.from)}</b> <span class="note">${new Date(n.t).toLocaleDateString('zh-TW')}</span><br><span style="white-space:pre-wrap">${esc(n.text)}</span></div>`).join('')||'<p>還沒有便條。</p>'}<div class="tools"><button class="btn" id="nclose">關閉</button></div></div>`;
+ m.querySelector('#nclose').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
+function wireNotes(){const ok=document.getElementById('noteok');if(ok)ok.onclick=()=>{NOTES.list.filter(n=>!NOTES.read[n.id]).forEach(n=>{NOTES.read[n.id]=1;queue({type:'已讀留言',lesson:n.id,title:n.from})});sv('anq-notes',NOTES);confetti(30);map()};
+ const al=document.getElementById('noteall');if(al)al.onclick=notesPage;syncNotes()}
+
+/* ===== LINE 提醒綁定：App 產生 6 位數綁定碼，學員傳給官方帳號 ===== */
+const LINE_OA='';/* 官方帳號加好友網址，例如 https://lin.ee/xxxx；申請好後填入 */
+function linePage(){const m=document.createElement('div');m.className='modal';document.body.appendChild(m);
+ const code=String(Math.floor(100000+Math.random()*900000));
+ m.innerHTML=`<div class="sheet" role="dialog" aria-label="LINE 提醒"><h3>📱 LINE 提醒</h3>
+ ${LINE_OA?`<p>綁定後，上班日早上 7:30 會收到今天的課表，傍晚 6 點提醒你記心情溫度；督導留便條時也會通知你。</p>
+ <ol style="padding-left:20px;margin:8px 0"><li><a href="${LINE_OA}" target="_blank" rel="noopener">加官方帳號好友</a></li><li>把下面這句傳給官方帳號：</li></ol>
+ <p style="text-align:center;font-size:26px;letter-spacing:2px;margin:8px 0"><b>綁定 ${code}</b></p><p class="note" style="text-align:center">綁定碼 2 天內有效。傳「取消」可以隨時停止提醒。</p>
+ <div class="tools"><button class="btn" id="lcopy">複製這句</button><button class="btn soft" id="lclose">關閉</button></div>`
+ :`<p>老師還在申請 LINE 官方帳號，好了之後這裡就能綁定。</p><div class="tools"><button class="btn soft" id="lclose">關閉</button></div>`}</div>`;
+ if(LINE_OA){queue({type:'LINE綁定碼',note:code});const c=m.querySelector('#lcopy');c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText('綁定 '+code);c.textContent='已複製'}}
+ m.querySelector('#lclose').onclick=()=>m.remove()}
+
 function map(){
  for(let k=ALL.length-1;k>=0;k--)if(ALL[k].ai)ALL.splice(k,1);
  stopVoice();
  if(!me)return regPage(map);
  if(!seen.pro){return story(STORY.prologue,()=>{markSeen('pro');map()})}
+ if(!seen.guide){setTimeout(()=>{if(!seen.guide)guide()},400)}
  window.scrollTo(0,0);
  const total=ALL.reduce((a,s)=>a+(prog[s.id]||0),0);
  app.innerHTML=`<section class="hero"><div><h1 class="r">小安的紀錄大冒險</h1>
@@ -696,6 +745,7 @@ function map(){
   <p style="margin-top:8px">${STORY.worlds.map((w,wi)=>`<span class="pill" style="margin-right:6px;opacity:${worldDone(wi)?1:.4}">${w.icon} ${esc(w.badge)}</span>`).join('')}</p>
   <p style="margin-top:8px"><span class="pill">⭐ ${total} / ${ALL.length*3}</span> <button class="btn soft sos" style="min-height:36px;padding:4px 14px;font-size:15px">🆘 求救</button> <button class="btn soft" id="chars" style="min-height:36px;padding:4px 14px;font-size:15px">👥 認識角色</button> <button class="btn soft" id="anl" style="min-height:36px;padding:4px 14px;font-size:15px">📊 學習分析</button></p></div>
   <div class="duo">${owl(70)}${bunny('happy',92,allDone())}${deer(72)}</div></section>
+ ${noteCard()}
  ${moodCard()}
  ${planCard()}
  ${(()=>{const open=memo.items.filter(x=>!x.done).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')).slice(0,3);
@@ -714,10 +764,11 @@ function map(){
   <button class="node ${allDone()?'done':''}" id="fin" ${allDone()?'':'disabled'}><span class="badge">${allDone()?'🎓':'🔒'}</span><span style="flex:1"><b>語言治療師 小安</b><br><span class="note">獨立、堅強、有專業</span></span></button></section>
  <div class="tools"><button class="btn soft" id="cplog">複製我的冒險紀錄給督導</button>${window._bip?'<button class="btn" id="inst">📲 安裝到手機</button>':''}</div>${/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)?'<p class="note">📲 想裝成 App：用 Safari 按「分享」→「加入主畫面」。</p>':''}<div id="cpbox"></div>
  ${BETA?`<p style="margin:14px 0 0;text-align:center"><button class="btn" id="aigen">🎲 AI 新題（測試中，只有你看得到）</button></p><p class="note" id="aigmsg" style="text-align:center"></p>`:''}
- <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
+ <p class="foot"><button class="btn soft" id="replay" style="min-height:36px;padding:4px 14px;font-size:14px">重看序章</button> <button class="btn soft" id="guideb" style="min-height:36px;padding:4px 14px;font-size:14px">📖 使用說明</button> <button class="btn soft" id="lineb" style="min-height:36px;padding:4px 14px;font-size:14px">📱 LINE 提醒</button><br>　遊戲規則：點錯誤句子並選對修正可得金幣；點到沒錯的句子會扣一顆愛心。愛心用完就要重來。藍色的是現實任務，跟著實習進度完成。督導交代的事記在「叮嚀本」。有困難隨時按「求救」。關卡成績、心情溫度、任務進度與學習分析會自動回傳給督導；叮嚀本與求救不會回傳。個案皆為教學用虛構資料。</p>`;
  app.querySelectorAll('.node[data-i]:not([disabled])').forEach(b=>b.onclick=()=>play(+b.dataset.i));
  const fin=document.getElementById('fin');if(fin&&!fin.disabled)fin.onclick=()=>story({...STORY.ending,vid:'end'},map);
  document.getElementById('replay').onclick=()=>story(STORY.prologue,map);
+ document.getElementById('guideb').onclick=()=>guide();document.getElementById('lineb').onclick=linePage;wireNotes();
  const ag=document.getElementById('aigen');if(ag)ag.onclick=()=>aiNewStage(ag);
  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>quest(REAL.find(q=>q.id===b.dataset.q)));
  document.getElementById('cplog').onclick=copyLog;
