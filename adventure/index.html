@@ -391,7 +391,7 @@ function voiceBtn(){
 if(VO.ok){speechSynthesis.onvoiceschanged=()=>voiceBtn();setTimeout(voiceBtn,0)}
 const ART={b:'art/xiaoan.png',o:'art/owl.png',d:'art/deer.png'},NAME={b:'我（小安）',o:'阿梟督導',d:'鹿鹿老師',g:'長大的我'};
 /* 每段故事一支影片（12/29 使用者決定）：檔案放進 video/ 後把名稱加進這裡就會播放；沒有的段落用原本的背景圖 */
-const SEG_VIDS=new Set(['w1-in','w1-out','w2-in','w2-out','w3-in','w3-out']);
+const SEG_VIDS=new Set(['w1-in','w1-out','w2-in','w2-out','w3-in','w3-out','q-journal','q-mid','q-final','end']);
 function story(st,then){
  if(!st.vids&&st.vid&&SEG_VIDS.has(st.vid))st={...st,vids:st.lines.map(()=>st.vid)};
  let k=0,lastBg='',lastWho='';window.scrollTo(0,0);

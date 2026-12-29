@@ -1,5 +1,5 @@
 // 更新遊戲或圖片後，把版本號加 1，手機上的舊快取就會被換掉
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = 'xiaoan-adventure-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
